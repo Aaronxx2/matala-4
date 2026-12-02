@@ -1,0 +1,17 @@
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.pytest_cache/
+.venv/
+venv/
+
+# Generated simulation outputs & media
+perception/outputs/
+*.mp4
+*.avi
+*.csv
+
+# OS
+.DS_Store
+Thumbs.db

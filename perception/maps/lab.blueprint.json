@@ -1,0 +1,585 @@
+{
+  "name": "rc-lab",
+  "mode": "driving",
+  "gravity": 9.81,
+  "spawn": [
+    0.0,
+    0.05,
+    6.0
+  ],
+  "ground": {
+    "size": [
+      253.0,
+      253.0
+    ],
+    "material": "concrete",
+    "color": "concrete",
+    "texture": "concrete",
+    "texture_scale": 0.55,
+    "friction": 0.8,
+    "walls": true,
+    "wall_height": 4.0,
+    "wall_color": "concrete",
+    "wall_texture": "concrete"
+  },
+  "elements": [
+    {
+      "type": "car",
+      "label": "RC Car (1:36 Froude)",
+      "preset": "rally_awd",
+      "position": [
+        0.0,
+        0.02,
+        0.0
+      ],
+      "yaw_deg": 90.0,
+      "color": "orange",
+      "spoiler": false,
+      "auto_transmission": true
+    },
+    {
+      "type": "cylinder",
+      "label": "Pole 1",
+      "position": [
+        -101.882,
+        0.0,
+        -104.794
+      ],
+      "radius": 1.08,
+      "height": 8.0,
+      "motion": "static",
+      "material": "metal",
+      "color": "silver",
+      "texture": "hazard",
+      "texture_scale": 1.0
+    },
+    {
+      "type": "cylinder",
+      "label": "Pole 2",
+      "position": [
+        -103.869,
+        0.0,
+        -55.54
+      ],
+      "radius": 1.08,
+      "height": 8.0,
+      "motion": "static",
+      "material": "metal",
+      "color": "silver",
+      "texture": "hazard",
+      "texture_scale": 1.0
+    },
+    {
+      "type": "cylinder",
+      "label": "Pole 3",
+      "position": [
+        -94.888,
+        0.0,
+        -10.128
+      ],
+      "radius": 1.08,
+      "height": 8.0,
+      "motion": "static",
+      "material": "metal",
+      "color": "silver",
+      "texture": "hazard",
+      "texture_scale": 1.0
+    },
+    {
+      "type": "cylinder",
+      "label": "Pole 4",
+      "position": [
+        -94.851,
+        0.0,
+        33.542
+      ],
+      "radius": 1.08,
+      "height": 8.0,
+      "motion": "static",
+      "material": "metal",
+      "color": "silver",
+      "texture": "hazard",
+      "texture_scale": 1.0
+    },
+    {
+      "type": "cylinder",
+      "label": "Pole 5",
+      "position": [
+        -99.399,
+        0.0,
+        74.189
+      ],
+      "radius": 1.08,
+      "height": 8.0,
+      "motion": "static",
+      "material": "metal",
+      "color": "silver",
+      "texture": "hazard",
+      "texture_scale": 1.0
+    },
+    {
+      "type": "cylinder",
+      "label": "Pole 6",
+      "position": [
+        -100.094,
+        0.0,
+        124.076
+      ],
+      "radius": 1.08,
+      "height": 8.0,
+      "motion": "static",
+      "material": "metal",
+      "color": "silver",
+      "texture": "hazard",
+      "texture_scale": 1.0
+    },
+    {
+      "type": "cylinder",
+      "label": "Pole 7",
+      "position": [
+        -54.802,
+        0.0,
+        -97.149
+      ],
+      "radius": 1.08,
+      "height": 8.0,
+      "motion": "static",
+      "material": "metal",
+      "color": "silver",
+      "texture": "hazard",
+      "texture_scale": 1.0
+    },
+    {
+      "type": "cylinder",
+      "label": "Pole 8",
+      "position": [
+        -50.703,
+        0.0,
+        -57.786
+      ],
+      "radius": 1.08,
+      "height": 8.0,
+      "motion": "static",
+      "material": "metal",
+      "color": "silver",
+      "texture": "hazard",
+      "texture_scale": 1.0
+    },
+    {
+      "type": "cylinder",
+      "label": "Pole 9",
+      "position": [
+        -61.489,
+        0.0,
+        -9.218
+      ],
+      "radius": 1.08,
+      "height": 8.0,
+      "motion": "static",
+      "material": "metal",
+      "color": "silver",
+      "texture": "hazard",
+      "texture_scale": 1.0
+    },
+    {
+      "type": "cylinder",
+      "label": "Pole 10",
+      "position": [
+        -52.934,
+        0.0,
+        29.076
+      ],
+      "radius": 1.08,
+      "height": 8.0,
+      "motion": "static",
+      "material": "metal",
+      "color": "silver",
+      "texture": "hazard",
+      "texture_scale": 1.0
+    },
+    {
+      "type": "cylinder",
+      "label": "Pole 11",
+      "position": [
+        -61.668,
+        0.0,
+        76.524
+      ],
+      "radius": 1.08,
+      "height": 8.0,
+      "motion": "static",
+      "material": "metal",
+      "color": "silver",
+      "texture": "hazard",
+      "texture_scale": 1.0
+    },
+    {
+      "type": "cylinder",
+      "label": "Pole 12",
+      "position": [
+        -62.45,
+        0.0,
+        115.687
+      ],
+      "radius": 1.08,
+      "height": 8.0,
+      "motion": "static",
+      "material": "metal",
+      "color": "silver",
+      "texture": "hazard",
+      "texture_scale": 1.0
+    },
+    {
+      "type": "cylinder",
+      "label": "Pole 13",
+      "position": [
+        -22.211,
+        0.0,
+        -93.52
+      ],
+      "radius": 1.08,
+      "height": 8.0,
+      "motion": "static",
+      "material": "metal",
+      "color": "silver",
+      "texture": "hazard",
+      "texture_scale": 1.0
+    },
+    {
+      "type": "cylinder",
+      "label": "Pole 14",
+      "position": [
+        -18.083,
+        0.0,
+        -60.823
+      ],
+      "radius": 1.08,
+      "height": 8.0,
+      "motion": "static",
+      "material": "metal",
+      "color": "silver",
+      "texture": "hazard",
+      "texture_scale": 1.0
+    },
+    {
+      "type": "cylinder",
+      "label": "Pole 15",
+      "position": [
+        -8.983,
+        0.0,
+        67.895
+      ],
+      "radius": 1.08,
+      "height": 8.0,
+      "motion": "static",
+      "material": "metal",
+      "color": "silver",
+      "texture": "hazard",
+      "texture_scale": 1.0
+    },
+    {
+      "type": "cylinder",
+      "label": "Pole 16",
+      "position": [
+        -10.971,
+        0.0,
+        119.624
+      ],
+      "radius": 1.08,
+      "height": 8.0,
+      "motion": "static",
+      "material": "metal",
+      "color": "silver",
+      "texture": "hazard",
+      "texture_scale": 1.0
+    },
+    {
+      "type": "cylinder",
+      "label": "Pole 17",
+      "position": [
+        26.754,
+        0.0,
+        -108.191
+      ],
+      "radius": 1.08,
+      "height": 8.0,
+      "motion": "static",
+      "material": "metal",
+      "color": "silver",
+      "texture": "hazard",
+      "texture_scale": 1.0
+    },
+    {
+      "type": "cylinder",
+      "label": "Pole 18",
+      "position": [
+        32.579,
+        0.0,
+        -54.617
+      ],
+      "radius": 1.08,
+      "height": 8.0,
+      "motion": "static",
+      "material": "metal",
+      "color": "silver",
+      "texture": "hazard",
+      "texture_scale": 1.0
+    },
+    {
+      "type": "cylinder",
+      "label": "Pole 19",
+      "position": [
+        33.046,
+        0.0,
+        -8.543
+      ],
+      "radius": 1.08,
+      "height": 8.0,
+      "motion": "static",
+      "material": "metal",
+      "color": "silver",
+      "texture": "hazard",
+      "texture_scale": 1.0
+    },
+    {
+      "type": "cylinder",
+      "label": "Pole 20",
+      "position": [
+        34.062,
+        0.0,
+        32.991
+      ],
+      "radius": 1.08,
+      "height": 8.0,
+      "motion": "static",
+      "material": "metal",
+      "color": "silver",
+      "texture": "hazard",
+      "texture_scale": 1.0
+    },
+    {
+      "type": "cylinder",
+      "label": "Pole 21",
+      "position": [
+        20.854,
+        0.0,
+        71.328
+      ],
+      "radius": 1.08,
+      "height": 8.0,
+      "motion": "static",
+      "material": "metal",
+      "color": "silver",
+      "texture": "hazard",
+      "texture_scale": 1.0
+    },
+    {
+      "type": "cylinder",
+      "label": "Pole 22",
+      "position": [
+        37.518,
+        0.0,
+        114.741
+      ],
+      "radius": 1.08,
+      "height": 8.0,
+      "motion": "static",
+      "material": "metal",
+      "color": "silver",
+      "texture": "hazard",
+      "texture_scale": 1.0
+    },
+    {
+      "type": "cylinder",
+      "label": "Pole 23",
+      "position": [
+        64.482,
+        0.0,
+        -93.378
+      ],
+      "radius": 1.08,
+      "height": 8.0,
+      "motion": "static",
+      "material": "metal",
+      "color": "silver",
+      "texture": "hazard",
+      "texture_scale": 1.0
+    },
+    {
+      "type": "cylinder",
+      "label": "Pole 24",
+      "position": [
+        68.471,
+        0.0,
+        -58.795
+      ],
+      "radius": 1.08,
+      "height": 8.0,
+      "motion": "static",
+      "material": "metal",
+      "color": "silver",
+      "texture": "hazard",
+      "texture_scale": 1.0
+    },
+    {
+      "type": "cylinder",
+      "label": "Pole 25",
+      "position": [
+        71.936,
+        0.0,
+        -14.325
+      ],
+      "radius": 1.08,
+      "height": 8.0,
+      "motion": "static",
+      "material": "metal",
+      "color": "silver",
+      "texture": "hazard",
+      "texture_scale": 1.0
+    },
+    {
+      "type": "cylinder",
+      "label": "Pole 26",
+      "position": [
+        71.641,
+        0.0,
+        26.742
+      ],
+      "radius": 1.08,
+      "height": 8.0,
+      "motion": "static",
+      "material": "metal",
+      "color": "silver",
+      "texture": "hazard",
+      "texture_scale": 1.0
+    },
+    {
+      "type": "cylinder",
+      "label": "Pole 27",
+      "position": [
+        70.991,
+        0.0,
+        63.491
+      ],
+      "radius": 1.08,
+      "height": 8.0,
+      "motion": "static",
+      "material": "metal",
+      "color": "silver",
+      "texture": "hazard",
+      "texture_scale": 1.0
+    },
+    {
+      "type": "cylinder",
+      "label": "Pole 28",
+      "position": [
+        71.114,
+        0.0,
+        118.019
+      ],
+      "radius": 1.08,
+      "height": 8.0,
+      "motion": "static",
+      "material": "metal",
+      "color": "silver",
+      "texture": "hazard",
+      "texture_scale": 1.0
+    },
+    {
+      "type": "cylinder",
+      "label": "Pole 29",
+      "position": [
+        111.481,
+        0.0,
+        -100.168
+      ],
+      "radius": 1.08,
+      "height": 8.0,
+      "motion": "static",
+      "material": "metal",
+      "color": "silver",
+      "texture": "hazard",
+      "texture_scale": 1.0
+    },
+    {
+      "type": "cylinder",
+      "label": "Pole 30",
+      "position": [
+        118.215,
+        0.0,
+        -53.453
+      ],
+      "radius": 1.08,
+      "height": 8.0,
+      "motion": "static",
+      "material": "metal",
+      "color": "silver",
+      "texture": "hazard",
+      "texture_scale": 1.0
+    },
+    {
+      "type": "cylinder",
+      "label": "Pole 31",
+      "position": [
+        120.835,
+        0.0,
+        -10.732
+      ],
+      "radius": 1.08,
+      "height": 8.0,
+      "motion": "static",
+      "material": "metal",
+      "color": "silver",
+      "texture": "hazard",
+      "texture_scale": 1.0
+    },
+    {
+      "type": "cylinder",
+      "label": "Pole 32",
+      "position": [
+        119.029,
+        0.0,
+        25.751
+      ],
+      "radius": 1.08,
+      "height": 8.0,
+      "motion": "static",
+      "material": "metal",
+      "color": "silver",
+      "texture": "hazard",
+      "texture_scale": 1.0
+    },
+    {
+      "type": "cylinder",
+      "label": "Pole 33",
+      "position": [
+        118.768,
+        0.0,
+        64.644
+      ],
+      "radius": 1.08,
+      "height": 8.0,
+      "motion": "static",
+      "material": "metal",
+      "color": "silver",
+      "texture": "hazard",
+      "texture_scale": 1.0
+    },
+    {
+      "type": "cylinder",
+      "label": "Pole 34",
+      "position": [
+        106.335,
+        0.0,
+        117.121
+      ],
+      "radius": 1.08,
+      "height": 8.0,
+      "motion": "static",
+      "material": "metal",
+      "color": "silver",
+      "texture": "hazard",
+      "texture_scale": 1.0
+    }
+  ]
+}

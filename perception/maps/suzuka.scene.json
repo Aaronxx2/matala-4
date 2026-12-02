@@ -1,0 +1,7982 @@
+{
+  "config": {
+    "radius": 0.3,
+    "standing_height": 1.8,
+    "crouching_height": 1.1,
+    "skin": 0.005,
+    "speed": 6.0,
+    "crouch_speed": 2.5,
+    "ground_acceleration": 55.0,
+    "air_acceleration": 12.0,
+    "gravity": 9.81,
+    "jump_speed": 7.0,
+    "terminal_speed": 60.0,
+    "step_height": 0.35,
+    "step_min_width": 0.2,
+    "ground_snap": 0.2,
+    "max_slope_degrees": 45.0,
+    "mass": 80.0,
+    "coyote_ticks": 6,
+    "jump_buffer_ticks": 8,
+    "collision_mask": 4294967295,
+    "sensor_range": 30.0,
+    "sprint_speed": 9.0,
+    "ground_braking": 65.0,
+    "air_drag": 0.0,
+    "crouch_transition_speed": 8.0,
+    "slide_speed_threshold": 6.5,
+    "slide_boost": 3.5,
+    "slide_friction": 1.8,
+    "dash_speed": 18.0,
+    "dash_ticks": 18,
+    "dash_cooldown_ticks": 72,
+    "extra_jumps": 1,
+    "wall_jump_enabled": false,
+    "wall_jump_up_speed": 7.5,
+    "wall_jump_away_speed": 6.5,
+    "wall_slide_max_fall": 2.5,
+    "wall_run_enabled": false,
+    "wall_run_gravity_scale": 0.25,
+    "wall_run_min_speed": 5.0,
+    "ledge_mantle_enabled": false,
+    "ledge_mantle_min_height": 0.36,
+    "ledge_mantle_max_height": 1.35,
+    "grab_range": 3.5,
+    "grab_distance": 2.0,
+    "grab_stiffness": 18.0,
+    "grab_max_mass": 200.0,
+    "throw_speed": 14.0
+  },
+  "spawn": [
+    248.171,
+    0.13,
+    2.454
+  ],
+  "entities": [
+    {
+      "id": 1,
+      "shape": {
+        "type": "box",
+        "half": [
+          405.5,
+          1.0,
+          234.5
+        ]
+      },
+      "position": [
+        0.0,
+        -1.0,
+        0.0
+      ],
+      "rotation": [
+        0.0,
+        0.0,
+        0.0,
+        1.0
+      ],
+      "motion": "static",
+      "path": null,
+      "path_ease": false,
+      "linear_velocity": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "angular_velocity": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "friction": 0.55,
+      "restitution": 0.02,
+      "density": 1200.0,
+      "linear_damping": 0.0,
+      "angular_damping": 0.0,
+      "gravity_scale": 1.0,
+      "lock_rotations": false,
+      "lock_translations": false,
+      "ccd": true,
+      "surface_velocity": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "zone": null,
+      "break_impulse": null,
+      "layers": 1,
+      "collides_with": 4294967295,
+      "sensor": false,
+      "color": [
+        0.24,
+        0.48,
+        0.22
+      ],
+      "texture": "grass",
+      "texture_scale": 0.45
+    },
+    {
+      "id": 2,
+      "shape": {
+        "type": "box",
+        "half": [
+          0.5,
+          2.0,
+          234.5
+        ]
+      },
+      "position": [
+        -405.5,
+        2.0,
+        0.0
+      ],
+      "rotation": [
+        0.0,
+        0.0,
+        0.0,
+        1.0
+      ],
+      "motion": "static",
+      "path": null,
+      "path_ease": false,
+      "linear_velocity": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "angular_velocity": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "friction": 0.7,
+      "restitution": 0.0,
+      "density": 200.0,
+      "linear_damping": 0.0,
+      "angular_damping": 0.0,
+      "gravity_scale": 1.0,
+      "lock_rotations": false,
+      "lock_translations": false,
+      "ccd": true,
+      "surface_velocity": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "zone": null,
+      "break_impulse": null,
+      "layers": 1,
+      "collides_with": 4294967295,
+      "sensor": false,
+      "color": [
+        0.5,
+        0.52,
+        0.55
+      ],
+      "texture": "concrete",
+      "texture_scale": 1.0
+    },
+    {
+      "id": 3,
+      "shape": {
+        "type": "box",
+        "half": [
+          0.5,
+          2.0,
+          234.5
+        ]
+      },
+      "position": [
+        405.5,
+        2.0,
+        0.0
+      ],
+      "rotation": [
+        0.0,
+        0.0,
+        0.0,
+        1.0
+      ],
+      "motion": "static",
+      "path": null,
+      "path_ease": false,
+      "linear_velocity": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "angular_velocity": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "friction": 0.7,
+      "restitution": 0.0,
+      "density": 200.0,
+      "linear_damping": 0.0,
+      "angular_damping": 0.0,
+      "gravity_scale": 1.0,
+      "lock_rotations": false,
+      "lock_translations": false,
+      "ccd": true,
+      "surface_velocity": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "zone": null,
+      "break_impulse": null,
+      "layers": 1,
+      "collides_with": 4294967295,
+      "sensor": false,
+      "color": [
+        0.5,
+        0.52,
+        0.55
+      ],
+      "texture": "concrete",
+      "texture_scale": 1.0
+    },
+    {
+      "id": 4,
+      "shape": {
+        "type": "box",
+        "half": [
+          405.5,
+          2.0,
+          0.5
+        ]
+      },
+      "position": [
+        0.0,
+        2.0,
+        234.5
+      ],
+      "rotation": [
+        0.0,
+        0.0,
+        0.0,
+        1.0
+      ],
+      "motion": "static",
+      "path": null,
+      "path_ease": false,
+      "linear_velocity": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "angular_velocity": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "friction": 0.7,
+      "restitution": 0.0,
+      "density": 200.0,
+      "linear_damping": 0.0,
+      "angular_damping": 0.0,
+      "gravity_scale": 1.0,
+      "lock_rotations": false,
+      "lock_translations": false,
+      "ccd": true,
+      "surface_velocity": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "zone": null,
+      "break_impulse": null,
+      "layers": 1,
+      "collides_with": 4294967295,
+      "sensor": false,
+      "color": [
+        0.5,
+        0.52,
+        0.55
+      ],
+      "texture": "concrete",
+      "texture_scale": 1.0
+    },
+    {
+      "id": 5,
+      "shape": {
+        "type": "box",
+        "half": [
+          405.5,
+          2.0,
+          0.5
+        ]
+      },
+      "position": [
+        0.0,
+        2.0,
+        -234.5
+      ],
+      "rotation": [
+        0.0,
+        0.0,
+        0.0,
+        1.0
+      ],
+      "motion": "static",
+      "path": null,
+      "path_ease": false,
+      "linear_velocity": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "angular_velocity": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "friction": 0.7,
+      "restitution": 0.0,
+      "density": 200.0,
+      "linear_damping": 0.0,
+      "angular_damping": 0.0,
+      "gravity_scale": 1.0,
+      "lock_rotations": false,
+      "lock_translations": false,
+      "ccd": true,
+      "surface_velocity": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "zone": null,
+      "break_impulse": null,
+      "layers": 1,
+      "collides_with": 4294967295,
+      "sensor": false,
+      "color": [
+        0.5,
+        0.52,
+        0.55
+      ],
+      "texture": "concrete",
+      "texture_scale": 1.0
+    },
+    {
+      "id": 6,
+      "shape": {
+        "type": "compound",
+        "parts": [
+          [
+            [
+              -0.9,
+              -0.3,
+              -2.15
+            ],
+            [
+              0.9,
+              -0.3,
+              -2.15
+            ],
+            [
+              -0.9,
+              -0.3,
+              2.15
+            ],
+            [
+              0.9,
+              -0.3,
+              2.15
+            ],
+            [
+              -0.92,
+              0.22,
+              -2.15
+            ],
+            [
+              0.92,
+              0.22,
+              -2.15
+            ],
+            [
+              -0.92,
+              0.22,
+              1.15
+            ],
+            [
+              0.92,
+              0.22,
+              1.15
+            ],
+            [
+              -0.86,
+              0.08,
+              2.15
+            ],
+            [
+              0.86,
+              0.08,
+              2.15
+            ]
+          ],
+          [
+            [
+              -0.78,
+              0.2,
+              -1.42
+            ],
+            [
+              0.78,
+              0.2,
+              -1.42
+            ],
+            [
+              -0.78,
+              0.2,
+              0.82
+            ],
+            [
+              0.78,
+              0.2,
+              0.82
+            ],
+            [
+              -0.64,
+              0.62,
+              -0.85
+            ],
+            [
+              0.64,
+              0.62,
+              -0.85
+            ],
+            [
+              -0.64,
+              0.62,
+              0.24
+            ],
+            [
+              0.64,
+              0.62,
+              0.24
+            ]
+          ]
+        ]
+      },
+      "position": [
+        243.45,
+        0.90000004,
+        -1.249
+      ],
+      "rotation": [
+        0.0,
+        0.94521135,
+        0.0,
+        0.3264591
+      ],
+      "motion": "dynamic",
+      "path": null,
+      "path_ease": false,
+      "linear_velocity": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "angular_velocity": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "friction": 0.35,
+      "restitution": 0.05,
+      "density": 290.0,
+      "linear_damping": 0.02,
+      "angular_damping": 0.15,
+      "gravity_scale": 1.0,
+      "lock_rotations": false,
+      "lock_translations": false,
+      "ccd": true,
+      "surface_velocity": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "zone": null,
+      "break_impulse": null,
+      "layers": 1,
+      "collides_with": 4294967295,
+      "sensor": false,
+      "color": [
+        0.95,
+        0.48,
+        0.12
+      ],
+      "texture": "solid",
+      "texture_scale": 1.0
+    },
+    {
+      "id": 7,
+      "shape": {
+        "type": "box",
+        "half": [
+          8.1,
+          0.08,
+          11.106039
+        ]
+      },
+      "position": [
+        249.002,
+        -7.450581e-9,
+        -8.3325
+      ],
+      "rotation": [
+        0.0,
+        0.9452651,
+        0.0,
+        0.3263034
+      ],
+      "motion": "static",
+      "path": null,
+      "path_ease": false,
+      "linear_velocity": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "angular_velocity": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "friction": 0.8,
+      "restitution": 0.02,
+      "density": 2200.0,
+      "linear_damping": 0.0,
+      "angular_damping": 0.0,
+      "gravity_scale": 1.0,
+      "lock_rotations": false,
+      "lock_translations": false,
+      "ccd": true,
+      "surface_velocity": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "zone": null,
+      "break_impulse": null,
+      "layers": 1,
+      "collides_with": 4294967295,
+      "sensor": false,
+      "color": [
+        0.16,
+        0.17,
+        0.19
+      ],
+      "texture": "asphalt",
+      "texture_scale": 0.65
+    },
+    {
+      "id": 8,
+      "shape": {
+        "type": "box",
+        "half": [
+          8.1,
+          0.08,
+          11.105963
+        ]
+      },
+      "position": [
+        260.0995,
+        -1.4901161e-8,
+        -22.504501
+      ],
+      "rotation": [
+        0.0,
+        0.94541377,
+        0.0,
+        0.32587245
+      ],
+      "motion": "static",
+      "path": null,
+      "path_ease": false,
+      "linear_velocity": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "angular_velocity": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "friction": 0.8,
+      "restitution": 0.02,
+      "density": 2200.0,
+      "linear_damping": 0.0,
+      "angular_damping": 0.0,
+      "gravity_scale": 1.0,
+      "lock_rotations": false,
+      "lock_translations": false,
+      "ccd": true,
+      "surface_velocity": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "zone": null,
+      "break_impulse": null,
+      "layers": 1,
+      "collides_with": 4294967295,
+      "sensor": false,
+      "color": [
+        0.16,
+        0.17,
+        0.19
+      ],
+      "texture": "asphalt",
+      "texture_scale": 0.65
+    },
+    {
+      "id": 9,
+      "shape": {
+        "type": "box",
+        "half": [
+          8.1,
+          0.08,
+          11.105904
+        ]
+      },
+      "position": [
+        271.184,
+        0.0,
+        -36.6865
+      ],
+      "rotation": [
+        0.0,
+        0.945562,
+        0.0,
+        0.32544202
+      ],
+      "motion": "static",
+      "path": null,
+      "path_ease": false,
+      "linear_velocity": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "angular_velocity": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "friction": 0.8,
+      "restitution": 0.02,
+      "density": 2200.0,
+      "linear_damping": 0.0,
+      "angular_damping": 0.0,
+      "gravity_scale": 1.0,
+      "lock_rotations": false,
+      "lock_translations": false,
+      "ccd": true,
+      "surface_velocity": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "zone": null,
+      "break_impulse": null,
+      "layers": 1,
+      "collides_with": 4294967295,
+      "sensor": false,
+      "color": [
+        0.16,
+        0.17,
+        0.19
+      ],
+      "texture": "asphalt",
+      "texture_scale": 0.65
+    },
+    {
+      "id": 10,
+      "shape": {
+        "type": "box",
+        "half": [
+          8.1,
+          0.08,
+          11.106159
+        ]
+      },
+      "position": [
+        282.25598,
+        0.0,
+        -50.8785
+      ],
+      "rotation": [
+        0.0,
+        0.945703,
+        0.0,
+        0.32503203
+      ],
+      "motion": "static",
+      "path": null,
+      "path_ease": false,
+      "linear_velocity": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "angular_velocity": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "friction": 0.8,
+      "restitution": 0.02,
+      "density": 2200.0,
+      "linear_damping": 0.0,
+      "angular_damping": 0.0,
+      "gravity_scale": 1.0,
+      "lock_rotations": false,
+      "lock_translations": false,
+      "ccd": true,
+      "surface_velocity": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "zone": null,
+      "break_impulse": null,
+      "layers": 1,
+      "collides_with": 4294967295,
+      "sensor": false,
+      "color": [
+        0.16,
+        0.17,
+        0.19
+      ],
+      "texture": "asphalt",
+      "texture_scale": 0.65
+    },
+    {
+      "id": 11,
+      "shape": {
+        "type": "box",
+        "half": [
+          8.1,
+          0.08,
+          11.105799
+        ]
+      },
+      "position": [
+        293.315,
+        -1.4901161e-8,
+        -65.0805
+      ],
+      "rotation": [
+        0.0,
+        0.9458582,
+        0.0,
+        0.32458025
+      ],
+      "motion": "static",
+      "path": null,
+      "path_ease": false,
+      "linear_velocity": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "angular_velocity": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "friction": 0.8,
+      "restitution": 0.02,
+      "density": 2200.0,
+      "linear_damping": 0.0,
+      "angular_damping": 0.0,
+      "gravity_scale": 1.0,
+      "lock_rotations": false,
+      "lock_translations": false,
+      "ccd": true,
+      "surface_velocity": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "zone": null,
+      "break_impulse": null,
+      "layers": 1,
+      "collides_with": 4294967295,
+      "sensor": false,
+      "color": [
+        0.16,
+        0.17,
+        0.19
+      ],
+      "texture": "asphalt",
+      "texture_scale": 0.65
+    },
+    {
+      "id": 12,
+      "shape": {
+        "type": "box",
+        "half": [
+          8.1,
+          0.08,
+          11.10611
+        ]
+      },
+      "position": [
+        304.3675,
+        0.0,
+        -79.2875
+      ],
+      "rotation": [
+        0.0,
+        0.945851,
+        0.0,
+        0.3246011
+      ],
+      "motion": "static",
+      "path": null,
+      "path_ease": false,
+      "linear_velocity": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "angular_velocity": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "friction": 0.8,
+      "restitution": 0.02,
+      "density": 2200.0,
+      "linear_damping": 0.0,
+      "angular_damping": 0.0,
+      "gravity_scale": 1.0,
+      "lock_rotations": false,
+      "lock_translations": false,
+      "ccd": true,
+      "surface_velocity": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "zone": null,
+      "break_impulse": null,
+      "layers": 1,
+      "collides_with": 4294967295,
+      "sensor": false,
+      "color": [
+        0.16,
+        0.17,
+        0.19
+      ],
+      "texture": "asphalt",
+      "texture_scale": 0.65
+    },
+    {
+      "id": 13,
+      "shape": {
+        "type": "box",
+        "half": [
+          8.1,
+          0.08,
+          11.105753
+        ]
+      },
+      "position": [
+        315.45,
+        -7.450581e-9,
+        -93.471
+      ],
+      "rotation": [
+        0.0,
+        0.9451689,
+        0.0,
+        0.32658193
+      ],
+      "motion": "static",
+      "path": null,
+      "path_ease": false,
+      "linear_velocity": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "angular_velocity": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "friction": 0.8,
+      "restitution": 0.02,
+      "density": 2200.0,
+      "linear_damping": 0.0,
+      "angular_damping": 0.0,
+      "gravity_scale": 1.0,
+      "lock_rotations": false,
+      "lock_translations": false,
+      "ccd": true,
+      "surface_velocity": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "zone": null,
+      "break_impulse": null,
+      "layers": 1,
+      "collides_with": 4294967295,
+      "sensor": false,
+      "color": [
+        0.16,
+        0.17,
+        0.19
+      ],
+      "texture": "asphalt",
+      "texture_scale": 0.65
+    },
+    {
+      "id": 14,
+      "shape": {
+        "type": "box",
+        "half": [
+          8.1,
+          0.08,
+          11.105927
+        ]
+      },
+      "position": [
+        326.61102,
+        -7.450581e-9,
+        -107.5925
+      ],
+      "rotation": [
+        0.0,
+        0.9440326,
+        0.0,
+        0.3298521
+      ],
+      "motion": "static",
+      "path": null,
+      "path_ease": false,
+      "linear_velocity": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "angular_velocity": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "friction": 0.8,
+      "restitution": 0.02,
+      "density": 2200.0,
+      "linear_damping": 0.0,
+      "angular_damping": 0.0,
+      "gravity_scale": 1.0,
+      "lock_rotations": false,
+      "lock_translations": false,
+      "ccd": true,
+      "surface_velocity": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "zone": null,
+      "break_impulse": null,
+      "layers": 1,
+      "collides_with": 4294967295,
+      "sensor": false,
+      "color": [
+        0.16,
+        0.17,
+        0.19
+      ],
+      "texture": "asphalt",
+      "texture_scale": 0.65
+    },
+    {
+      "id": 15,
+      "shape": {
+        "type": "box",
+        "half": [
+          8.1,
+          0.08,
+          11.465881
+        ]
+      },
+      "position": [
+        338.142,
+        -1.4901161e-8,
+        -121.879
+      ],
+      "rotation": [
+        0.0,
+        0.9418195,
+        0.0,
+        0.3361192
+      ],
+      "motion": "static",
+      "path": null,
+      "path_ease": false,
+      "linear_velocity": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "angular_velocity": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "friction": 0.8,
+      "restitution": 0.02,
+      "density": 2200.0,
+      "linear_damping": 0.0,
+      "angular_damping": 0.0,
+      "gravity_scale": 1.0,
+      "lock_rotations": false,
+      "lock_translations": false,
+      "ccd": true,
+      "surface_velocity": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "zone": null,
+      "break_impulse": null,
+      "layers": 1,
+      "collides_with": 4294967295,
+      "sensor": false,
+      "color": [
+        0.16,
+        0.17,
+        0.19
+      ],
+      "texture": "asphalt",
+      "texture_scale": 0.65
+    },
+    {
+      "id": 16,
+      "shape": {
+        "type": "box",
+        "half": [
+          8.1,
+          0.08,
+          11.104266
+        ]
+      },
+      "position": [
+        349.69098,
+        0.0,
+        -136.14899
+      ],
+      "rotation": [
+        0.0,
+        0.9435852,
+        0.0,
+        0.3311298
+      ],
+      "motion": "static",
+      "path": null,
+      "path_ease": false,
+      "linear_velocity": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "angular_velocity": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "friction": 0.8,
+      "restitution": 0.02,
+      "density": 2200.0,
+      "linear_damping": 0.0,
+      "angular_damping": 0.0,
+      "gravity_scale": 1.0,
+      "lock_rotations": false,
+      "lock_translations": false,
+      "ccd": true,
+      "surface_velocity": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "zone": null,
+      "break_impulse": null,
+      "layers": 1,
+      "collides_with": 4294967295,
+      "sensor": false,
+      "color": [
+        0.16,
+        0.17,
+        0.19
+      ],
+      "texture": "asphalt",
+      "texture_scale": 0.65
+    },
+    {
+      "id": 17,
+      "shape": {
+        "type": "box",
+        "half": [
+          8.1,
+          0.08,
+          11.090028
+        ]
+      },
+      "position": [
+        360.0465,
+        -2.2351742e-8,
+        -150.8105
+      ],
+      "rotation": [
+        0.0,
+        0.9617716,
+        0.0,
+        0.273853
+      ],
+      "motion": "static",
+      "path": null,
+      "path_ease": false,
+      "linear_velocity": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "angular_velocity": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "friction": 0.8,
+      "restitution": 0.02,
+      "density": 2200.0,
+      "linear_damping": 0.0,
+      "angular_damping": 0.0,
+      "gravity_scale": 1.0,
+      "lock_rotations": false,
+      "lock_translations": false,
+      "ccd": true,
+      "surface_velocity": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "zone": null,
+      "break_impulse": null,
+      "layers": 1,
+      "collides_with": 4294967295,
+      "sensor": false,
+      "color": [
+        0.16,
+        0.17,
+        0.19
+      ],
+      "texture": "asphalt",
+      "texture_scale": 0.65
+    },
+    {
+      "id": 18,
+      "shape": {
+        "type": "box",
+        "half": [
+          8.1,
+          0.08,
+          10.953466
+        ]
+      },
+      "position": [
+        365.7945,
+        7.450581e-9,
+        -167.236
+      ],
+      "rotation": [
+        0.0,
+        0.9983464,
+        0.0,
+        0.057484586
+      ],
+      "motion": "static",
+      "path": null,
+      "path_ease": false,
+      "linear_velocity": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "angular_velocity": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "friction": 0.8,
+      "restitution": 0.02,
+      "density": 2200.0,
+      "linear_damping": 0.0,
+      "angular_damping": 0.0,
+      "gravity_scale": 1.0,
+      "lock_rotations": false,
+      "lock_translations": false,
+      "ccd": true,
+      "surface_velocity": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "zone": null,
+      "break_impulse": null,
+      "layers": 1,
+      "collides_with": 4294967295,
+      "sensor": false,
+      "color": [
+        0.16,
+        0.17,
+        0.19
+      ],
+      "texture": "asphalt",
+      "texture_scale": 0.65
+    },
+    {
+      "id": 19,
+      "shape": {
+        "type": "box",
+        "half": [
+          8.1,
+          0.08,
+          10.937374
+        ]
+      },
+      "position": [
+        362.29248,
+        0.0,
+        -183.6135
+      ],
+      "rotation": [
+        0.0,
+        -0.9641748,
+        0.0,
+        0.26526758
+      ],
+      "motion": "static",
+      "path": null,
+      "path_ease": false,
+      "linear_velocity": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "angular_velocity": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "friction": 0.8,
+      "restitution": 0.02,
+      "density": 2200.0,
+      "linear_damping": 0.0,
+      "angular_damping": 0.0,
+      "gravity_scale": 1.0,
+      "lock_rotations": false,
+      "lock_translations": false,
+      "ccd": true,
+      "surface_velocity": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "zone": null,
+      "break_impulse": null,
+      "layers": 1,
+      "collides_with": 4294967295,
+      "sensor": false,
+      "color": [
+        0.16,
+        0.17,
+        0.19
+      ],
+      "texture": "asphalt",
+      "texture_scale": 0.65
+    },
+    {
+      "id": 20,
+      "shape": {
+        "type": "box",
+        "half": [
+          8.1,
+          0.08,
+          10.932148
+        ]
+      },
+      "position": [
+        349.6275,
+        0.0,
+        -194.59601
+      ],
+      "rotation": [
+        0.0,
+        -0.83202755,
+        0.0,
+        0.5547343
+      ],
+      "motion": "static",
+      "path": null,
+      "path_ease": false,
+      "linear_velocity": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "angular_velocity": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "friction": 0.8,
+      "restitution": 0.02,
+      "density": 2200.0,
+      "linear_damping": 0.0,
+      "angular_damping": 0.0,
+      "gravity_scale": 1.0,
+      "lock_rotations": false,
+      "lock_translations": false,
+      "ccd": true,
+      "surface_velocity": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "zone": null,
+      "break_impulse": null,
+      "layers": 1,
+      "collides_with": 4294967295,
+      "sensor": false,
+      "color": [
+        0.16,
+        0.17,
+        0.19
+      ],
+      "texture": "asphalt",
+      "texture_scale": 0.65
+    },
+    {
+      "id": 21,
+      "shape": {
+        "type": "box",
+        "half": [
+          8.1,
+          0.08,
+          10.92834
+        ]
+      },
+      "position": [
+        333.2225,
+        0.0,
+        -194.884
+      ],
+      "rotation": [
+        0.0,
+        -0.5691832,
+        0.0,
+        0.8222108
+      ],
+      "motion": "static",
+      "path": null,
+      "path_ease": false,
+      "linear_velocity": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "angular_velocity": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "friction": 0.8,
+      "restitution": 0.02,
+      "density": 2200.0,
+      "linear_damping": 0.0,
+      "angular_damping": 0.0,
+      "gravity_scale": 1.0,
+      "lock_rotations": false,
+      "lock_translations": false,
+      "ccd": true,
+      "surface_velocity": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "zone": null,
+      "break_impulse": null,
+      "layers": 1,
+      "collides_with": 4294967295,
+      "sensor": false,
+      "color": [
+        0.16,
+        0.17,
+        0.19
+      ],
+      "texture": "asphalt",
+      "texture_scale": 0.65
+    },
+    {
+      "id": 22,
+      "shape": {
+        "type": "box",
+        "half": [
+          8.1,
+          0.08,
+          11.081986
+        ]
+      },
+      "position": [
+        319.057,
+        0.0,
+        -185.02051
+      ],
+      "rotation": [
+        0.0,
+        -0.351538,
+        0.0,
+        0.9361736
+      ],
+      "motion": "static",
+      "path": null,
+      "path_ease": false,
+      "linear_velocity": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "angular_velocity": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "friction": 0.8,
+      "restitution": 0.02,
+      "density": 2200.0,
+      "linear_damping": 0.0,
+      "angular_damping": 0.0,
+      "gravity_scale": 1.0,
+      "lock_rotations": false,
+      "lock_translations": false,
+      "ccd": true,
+      "surface_velocity": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "zone": null,
+      "break_impulse": null,
+      "layers": 1,
+      "collides_with": 4294967295,
+      "sensor": false,
+      "color": [
+        0.16,
+        0.17,
+        0.19
+      ],
+      "texture": "asphalt",
+      "texture_scale": 0.65
+    },
+    {
+      "id": 23,
+      "shape": {
+        "type": "box",
+        "half": [
+          8.1,
+          0.08,
+          11.104065
+        ]
+      },
+      "position": [
+        308.26,
+        0.0,
+        -170.709
+      ],
+      "rotation": [
+        0.0,
+        -0.28327203,
+        0.0,
+        0.9590396
+      ],
+      "motion": "static",
+      "path": null,
+      "path_ease": false,
+      "linear_velocity": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "angular_velocity": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "friction": 0.8,
+      "restitution": 0.02,
+      "density": 2200.0,
+      "linear_damping": 0.0,
+      "angular_damping": 0.0,
+      "gravity_scale": 1.0,
+      "lock_rotations": false,
+      "lock_translations": false,
+      "ccd": true,
+      "surface_velocity": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "zone": null,
+      "break_impulse": null,
+      "layers": 1,
+      "collides_with": 4294967295,
+      "sensor": false,
+      "color": [
+        0.16,
+        0.17,
+        0.19
+      ],
+      "texture": "asphalt",
+      "texture_scale": 0.65
+    },
+    {
+      "id": 24,
+      "shape": {
+        "type": "box",
+        "half": [
+          8.1,
+          0.08,
+          11.460487
+        ]
+      },
+      "position": [
+        297.8425,
+        -7.450581e-9,
+        -155.60901
+      ],
+      "rotation": [
+        0.0,
+        -0.3109088,
+        0.0,
+        0.95043975
+      ],
+      "motion": "static",
+      "path": null,
+      "path_ease": false,
+      "linear_velocity": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "angular_velocity": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "friction": 0.8,
+      "restitution": 0.02,
+      "density": 2200.0,
+      "linear_damping": 0.0,
+      "angular_damping": 0.0,
+      "gravity_scale": 1.0,
+      "lock_rotations": false,
+      "lock_translations": false,
+      "ccd": true,
+      "surface_velocity": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "zone": null,
+      "break_impulse": null,
+      "layers": 1,
+      "collides_with": 4294967295,
+      "sensor": false,
+      "color": [
+        0.16,
+        0.17,
+        0.19
+      ],
+      "texture": "asphalt",
+      "texture_scale": 0.65
+    },
+    {
+      "id": 25,
+      "shape": {
+        "type": "box",
+        "half": [
+          8.1,
+          0.08,
+          11.059692
+        ]
+      },
+      "position": [
+        285.66852,
+        0.0,
+        -142.0625
+      ],
+      "rotation": [
+        0.0,
+        -0.4060968,
+        0.0,
+        0.9138301
+      ],
+      "motion": "static",
+      "path": null,
+      "path_ease": false,
+      "linear_velocity": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "angular_velocity": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "friction": 0.8,
+      "restitution": 0.02,
+      "density": 2200.0,
+      "linear_damping": 0.0,
+      "angular_damping": 0.0,
+      "gravity_scale": 1.0,
+      "lock_rotations": false,
+      "lock_translations": false,
+      "ccd": true,
+      "surface_velocity": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "zone": null,
+      "break_impulse": null,
+      "layers": 1,
+      "collides_with": 4294967295,
+      "sensor": false,
+      "color": [
+        0.16,
+        0.17,
+        0.19
+      ],
+      "texture": "asphalt",
+      "texture_scale": 0.65
+    },
+    {
+      "id": 26,
+      "shape": {
+        "type": "box",
+        "half": [
+          8.1,
+          0.08,
+          11.071607
+        ]
+      },
+      "position": [
+        270.608,
+        -7.450581e-9,
+        -132.9685
+      ],
+      "rotation": [
+        0.0,
+        -0.5722584,
+        0.0,
+        0.82007337
+      ],
+      "motion": "static",
+      "path": null,
+      "path_ease": false,
+      "linear_velocity": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "angular_velocity": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "friction": 0.8,
+      "restitution": 0.02,
+      "density": 2200.0,
+      "linear_damping": 0.0,
+      "angular_damping": 0.0,
+      "gravity_scale": 1.0,
+      "lock_rotations": false,
+      "lock_translations": false,
+      "ccd": true,
+      "surface_velocity": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "zone": null,
+      "break_impulse": null,
+      "layers": 1,
+      "collides_with": 4294967295,
+      "sensor": false,
+      "color": [
+        0.16,
+        0.17,
+        0.19
+      ],
+      "texture": "asphalt",
+      "texture_scale": 0.65
+    },
+    {
+      "id": 27,
+      "shape": {
+        "type": "box",
+        "half": [
+          8.1,
+          0.08,
+          11.071292
+        ]
+      },
+      "position": [
+        253.463,
+        -7.450581e-9,
+        -127.8345
+      ],
+      "rotation": [
+        0.0,
+        -0.62144995,
+        0.0,
+        0.78345394
+      ],
+      "motion": "static",
+      "path": null,
+      "path_ease": false,
+      "linear_velocity": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "angular_velocity": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "friction": 0.8,
+      "restitution": 0.02,
+      "density": 2200.0,
+      "linear_damping": 0.0,
+      "angular_damping": 0.0,
+      "gravity_scale": 1.0,
+      "lock_rotations": false,
+      "lock_translations": false,
+      "ccd": true,
+      "surface_velocity": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "zone": null,
+      "break_impulse": null,
+      "layers": 1,
+      "collides_with": 4294967295,
+      "sensor": false,
+      "color": [
+        0.16,
+        0.17,
+        0.19
+      ],
+      "texture": "asphalt",
+      "texture_scale": 0.65
+    },
+    {
+      "id": 28,
+      "shape": {
+        "type": "box",
+        "half": [
+          8.1,
+          0.08,
+          10.976752
+        ]
+      },
+      "position": [
+        238.232,
+        0.0,
+        -119.7585
+      ],
+      "rotation": [
+        0.0,
+        -0.39976123,
+        0.0,
+        0.9166193
+      ],
+      "motion": "static",
+      "path": null,
+      "path_ease": false,
+      "linear_velocity": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "angular_velocity": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "friction": 0.8,
+      "restitution": 0.02,
+      "density": 2200.0,
+      "linear_damping": 0.0,
+      "angular_damping": 0.0,
+      "gravity_scale": 1.0,
+      "lock_rotations": false,
+      "lock_translations": false,
+      "ccd": true,
+      "surface_velocity": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "zone": null,
+      "break_impulse": null,
+      "layers": 1,
+      "collides_with": 4294967295,
+      "sensor": false,
+      "color": [
+        0.16,
+        0.17,
+        0.19
+      ],
+      "texture": "asphalt",
+      "texture_scale": 0.65
+    },
+    {
+      "id": 29,
+      "shape": {
+        "type": "box",
+        "half": [
+          8.1,
+          0.08,
+          11.093602
+        ]
+      },
+      "position": [
+        228.1815,
+        0.0,
+        -105.466
+      ],
+      "rotation": [
+        0.0,
+        -0.20160607,
+        0.0,
+        0.9794667
+      ],
+      "motion": "static",
+      "path": null,
+      "path_ease": false,
+      "linear_velocity": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "angular_velocity": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "friction": 0.8,
+      "restitution": 0.02,
+      "density": 2200.0,
+      "linear_damping": 0.0,
+      "angular_damping": 0.0,
+      "gravity_scale": 1.0,
+      "lock_rotations": false,
+      "lock_translations": false,
+      "ccd": true,
+      "surface_velocity": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "zone": null,
+      "break_impulse": null,
+      "layers": 1,
+      "collides_with": 4294967295,
+      "sensor": false,
+      "color": [
+        0.16,
+        0.17,
+        0.19
+      ],
+      "texture": "asphalt",
+      "texture_scale": 0.65
+    },
+    {
+      "id": 30,
+      "shape": {
+        "type": "box",
+        "half": [
+          8.1,
+          0.08,
+          11.081438
+        ]
+      },
+      "position": [
+        221.0085,
+        0.0,
+        -88.9975
+      ],
+      "rotation": [
+        0.0,
+        -0.20629409,
+        0.0,
+        0.97849005
+      ],
+      "motion": "static",
+      "path": null,
+      "path_ease": false,
+      "linear_velocity": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "angular_velocity": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "friction": 0.8,
+      "restitution": 0.02,
+      "density": 2200.0,
+      "linear_damping": 0.0,
+      "angular_damping": 0.0,
+      "gravity_scale": 1.0,
+      "lock_rotations": false,
+      "lock_translations": false,
+      "ccd": true,
+      "surface_velocity": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "zone": null,
+      "break_impulse": null,
+      "layers": 1,
+      "collides_with": 4294967295,
+      "sensor": false,
+      "color": [
+        0.16,
+        0.17,
+        0.19
+      ],
+      "texture": "asphalt",
+      "texture_scale": 0.65
+    },
+    {
+      "id": 31,
+      "shape": {
+        "type": "box",
+        "half": [
+          8.1,
+          0.08,
+          11.021076
+        ]
+      },
+      "position": [
+        210.798,
+        -7.450581e-9,
+        -74.7785
+      ],
+      "rotation": [
+        0.0,
+        -0.40382025,
+        0.0,
+        0.9148384
+      ],
+      "motion": "static",
+      "path": null,
+      "path_ease": false,
+      "linear_velocity": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "angular_velocity": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "friction": 0.8,
+      "restitution": 0.02,
+      "density": 2200.0,
+      "linear_damping": 0.0,
+      "angular_damping": 0.0,
+      "gravity_scale": 1.0,
+      "lock_rotations": false,
+      "lock_translations": false,
+      "ccd": true,
+      "surface_velocity": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "zone": null,
+      "break_impulse": null,
+      "layers": 1,
+      "collides_with": 4294967295,
+      "sensor": false,
+      "color": [
+        0.16,
+        0.17,
+        0.19
+      ],
+      "texture": "asphalt",
+      "texture_scale": 0.65
+    },
+    {
+      "id": 32,
+      "shape": {
+        "type": "box",
+        "half": [
+          8.1,
+          0.08,
+          11.415423
+        ]
+      },
+      "position": [
+        195.2885,
+        -7.450581e-9,
+        -66.115005
+      ],
+      "rotation": [
+        0.0,
+        -0.59778655,
+        0.0,
+        0.80165535
+      ],
+      "motion": "static",
+      "path": null,
+      "path_ease": false,
+      "linear_velocity": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "angular_velocity": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "friction": 0.8,
+      "restitution": 0.02,
+      "density": 2200.0,
+      "linear_damping": 0.0,
+      "angular_damping": 0.0,
+      "gravity_scale": 1.0,
+      "lock_rotations": false,
+      "lock_translations": false,
+      "ccd": true,
+      "surface_velocity": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "zone": null,
+      "break_impulse": null,
+      "layers": 1,
+      "collides_with": 4294967295,
+      "sensor": false,
+      "color": [
+        0.16,
+        0.17,
+        0.19
+      ],
+      "texture": "asphalt",
+      "texture_scale": 0.65
+    },
+    {
+      "id": 33,
+      "shape": {
+        "type": "box",
+        "half": [
+          8.1,
+          0.08,
+          11.088407
+        ]
+      },
+      "position": [
+        177.805,
+        0.0,
+        -60.739998
+      ],
+      "rotation": [
+        0.0,
+        -0.5904647,
+        0.0,
+        0.80706346
+      ],
+      "motion": "static",
+      "path": null,
+      "path_ease": false,
+      "linear_velocity": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "angular_velocity": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "friction": 0.8,
+      "restitution": 0.02,
+      "density": 2200.0,
+      "linear_damping": 0.0,
+      "angular_damping": 0.0,
+      "gravity_scale": 1.0,
+      "lock_rotations": false,
+      "lock_translations": false,
+      "ccd": true,
+      "surface_velocity": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "zone": null,
+      "break_impulse": null,
+      "layers": 1,
+      "collides_with": 4294967295,
+      "sensor": false,
+      "color": [
+        0.16,
+        0.17,
+        0.19
+      ],
+      "texture": "asphalt",
+      "texture_scale": 0.65
+    },
+    {
+      "id": 34,
+      "shape": {
+        "type": "box",
+        "half": [
+          8.1,
+          0.08,
+          10.988403
+        ]
+      },
+      "position": [
+        162.524,
+        0.0,
+        -52.2125
+      ],
+      "rotation": [
+        0.0,
+        -0.41597274,
+        0.0,
+        0.9093771
+      ],
+      "motion": "static",
+      "path": null,
+      "path_ease": false,
+      "linear_velocity": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "angular_velocity": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "friction": 0.8,
+      "restitution": 0.02,
+      "density": 2200.0,
+      "linear_damping": 0.0,
+      "angular_damping": 0.0,
+      "gravity_scale": 1.0,
+      "lock_rotations": false,
+      "lock_translations": false,
+      "ccd": true,
+      "surface_velocity": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "zone": null,
+      "break_impulse": null,
+      "layers": 1,
+      "collides_with": 4294967295,
+      "sensor": false,
+      "color": [
+        0.16,
+        0.17,
+        0.19
+      ],
+      "texture": "asphalt",
+      "texture_scale": 0.65
+    },
+    {
+      "id": 35,
+      "shape": {
+        "type": "box",
+        "half": [
+          8.1,
+          0.08,
+          10.980388
+        ]
+      },
+      "position": [
+        153.3075,
+        7.450581e-9,
+        -37.888
+      ],
+      "rotation": [
+        0.0,
+        -0.14209945,
+        0.0,
+        0.98985237
+      ],
+      "motion": "static",
+      "path": null,
+      "path_ease": false,
+      "linear_velocity": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "angular_velocity": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "friction": 0.8,
+      "restitution": 0.02,
+      "density": 2200.0,
+      "linear_damping": 0.0,
+      "angular_damping": 0.0,
+      "gravity_scale": 1.0,
+      "lock_rotations": false,
+      "lock_translations": false,
+      "ccd": true,
+      "surface_velocity": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "zone": null,
+      "break_impulse": null,
+      "layers": 1,
+      "collides_with": 4294967295,
+      "sensor": false,
+      "color": [
+        0.16,
+        0.17,
+        0.19
+      ],
+      "texture": "asphalt",
+      "texture_scale": 0.65
+    },
+    {
+      "id": 36,
+      "shape": {
+        "type": "box",
+        "half": [
+          8.1,
+          0.08,
+          11.054385
+        ]
+      },
+      "position": [
+        152.508,
+        0.0,
+        -20.586
+      ],
+      "rotation": [
+        0.0,
+        0.09525464,
+        0.0,
+        0.99545294
+      ],
+      "motion": "static",
+      "path": null,
+      "path_ease": false,
+      "linear_velocity": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "angular_velocity": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "friction": 0.8,
+      "restitution": 0.02,
+      "density": 2200.0,
+      "linear_damping": 0.0,
+      "angular_damping": 0.0,
+      "gravity_scale": 1.0,
+      "lock_rotations": false,
+      "lock_translations": false,
+      "ccd": true,
+      "surface_velocity": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "zone": null,
+      "break_impulse": null,
+      "layers": 1,
+      "collides_with": 4294967295,
+      "sensor": false,
+      "color": [
+        0.16,
+        0.17,
+        0.19
+      ],
+      "texture": "asphalt",
+      "texture_scale": 0.65
+    },
+    {
+      "id": 37,
+      "shape": {
+        "type": "box",
+        "half": [
+          8.1,
+          0.08,
+          11.105591
+        ]
+      },
+      "position": [
+        157.2785,
+        -7.450581e-9,
+        -3.3415
+      ],
+      "rotation": [
+        0.0,
+        0.17338388,
+        0.0,
+        0.98485434
+      ],
+      "motion": "static",
+      "path": null,
+      "path_ease": false,
+      "linear_velocity": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "angular_velocity": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "friction": 0.8,
+      "restitution": 0.02,
+      "density": 2200.0,
+      "linear_damping": 0.0,
+      "angular_damping": 0.0,
+      "gravity_scale": 1.0,
+      "lock_rotations": false,
+      "lock_translations": false,
+      "ccd": true,
+      "surface_velocity": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "zone": null,
+      "break_impulse": null,
+      "layers": 1,
+      "collides_with": 4294967295,
+      "sensor": false,
+      "color": [
+        0.16,
+        0.17,
+        0.19
+      ],
+      "texture": "asphalt",
+      "texture_scale": 0.65
+    },
+    {
+      "id": 38,
+      "shape": {
+        "type": "box",
+        "half": [
+          8.1,
+          0.08,
+          10.952729
+        ]
+      },
+      "position": [
+        161.2255,
+        0.0,
+        13.920501
+      ],
+      "rotation": [
+        0.0,
+        0.049428783,
+        0.0,
+        0.9987777
+      ],
+      "motion": "static",
+      "path": null,
+      "path_ease": false,
+      "linear_velocity": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "angular_velocity": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "friction": 0.8,
+      "restitution": 0.02,
+      "density": 2200.0,
+      "linear_damping": 0.0,
+      "angular_damping": 0.0,
+      "gravity_scale": 1.0,
+      "lock_rotations": false,
+      "lock_translations": false,
+      "ccd": true,
+      "surface_velocity": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "zone": null,
+      "break_impulse": null,
+      "layers": 1,
+      "collides_with": 4294967295,
+      "sensor": false,
+      "color": [
+        0.16,
+        0.17,
+        0.19
+      ],
+      "texture": "asphalt",
+      "texture_scale": 0.65
+    },
+    {
+      "id": 39,
+      "shape": {
+        "type": "box",
+        "half": [
+          8.1,
+          0.08,
+          10.952449
+        ]
+      },
+      "position": [
+        157.5255,
+        0.0,
+        30.296501
+      ],
+      "rotation": [
+        0.0,
+        -0.2683346,
+        0.0,
+        0.9633258
+      ],
+      "motion": "static",
+      "path": null,
+      "path_ease": false,
+      "linear_velocity": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "angular_velocity": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "friction": 0.8,
+      "restitution": 0.02,
+      "density": 2200.0,
+      "linear_damping": 0.0,
+      "angular_damping": 0.0,
+      "gravity_scale": 1.0,
+      "lock_rotations": false,
+      "lock_translations": false,
+      "ccd": true,
+      "surface_velocity": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "zone": null,
+      "break_impulse": null,
+      "layers": 1,
+      "collides_with": 4294967295,
+      "sensor": false,
+      "color": [
+        0.16,
+        0.17,
+        0.19
+      ],
+      "texture": "asphalt",
+      "texture_scale": 0.65
+    },
+    {
+      "id": 40,
+      "shape": {
+        "type": "box",
+        "half": [
+          8.1,
+          0.08,
+          11.052369
+        ]
+      },
+      "position": [
+        145.0715,
+        0.0,
+        42.104
+      ],
+      "rotation": [
+        0.0,
+        -0.5131391,
+        0.0,
+        0.85830545
+      ],
+      "motion": "static",
+      "path": null,
+      "path_ease": false,
+      "linear_velocity": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "angular_velocity": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "friction": 0.8,
+      "restitution": 0.02,
+      "density": 2200.0,
+      "linear_damping": 0.0,
+      "angular_damping": 0.0,
+      "gravity_scale": 1.0,
+      "lock_rotations": false,
+      "lock_translations": false,
+      "ccd": true,
+      "surface_velocity": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "zone": null,
+      "break_impulse": null,
+      "layers": 1,
+      "collides_with": 4294967295,
+      "sensor": false,
+      "color": [
+        0.16,
+        0.17,
+        0.19
+      ],
+      "texture": "asphalt",
+      "texture_scale": 0.65
+    },
+    {
+      "id": 41,
+      "shape": {
+        "type": "box",
+        "half": [
+          8.1,
+          0.08,
+          11.448308
+        ]
+      },
+      "position": [
+        128.058,
+        -7.450581e-9,
+        48.3055
+      ],
+      "rotation": [
+        0.0,
+        -0.62829375,
+        0.0,
+        0.7779762
+      ],
+      "motion": "static",
+      "path": null,
+      "path_ease": false,
+      "linear_velocity": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "angular_velocity": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "friction": 0.8,
+      "restitution": 0.02,
+      "density": 2200.0,
+      "linear_damping": 0.0,
+      "angular_damping": 0.0,
+      "gravity_scale": 1.0,
+      "lock_rotations": false,
+      "lock_translations": false,
+      "ccd": true,
+      "surface_velocity": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "zone": null,
+      "break_impulse": null,
+      "layers": 1,
+      "collides_with": 4294967295,
+      "sensor": false,
+      "color": [
+        0.16,
+        0.17,
+        0.19
+      ],
+      "texture": "asphalt",
+      "texture_scale": 0.65
+    },
+    {
+      "id": 42,
+      "shape": {
+        "type": "box",
+        "half": [
+          8.1,
+          0.08,
+          11.100346
+        ]
+      },
+      "position": [
+        109.94701,
+        0.0,
+        50.814
+      ],
+      "rotation": [
+        0.0,
+        -0.68547064,
+        0.0,
+        0.7281003
+      ],
+      "motion": "static",
+      "path": null,
+      "path_ease": false,
+      "linear_velocity": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "angular_velocity": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "friction": 0.8,
+      "restitution": 0.02,
+      "density": 2200.0,
+      "linear_damping": 0.0,
+      "angular_damping": 0.0,
+      "gravity_scale": 1.0,
+      "lock_rotations": false,
+      "lock_translations": false,
+      "ccd": true,
+      "surface_velocity": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "zone": null,
+      "break_impulse": null,
+      "layers": 1,
+      "collides_with": 4294967295,
+      "sensor": false,
+      "color": [
+        0.16,
+        0.17,
+        0.19
+      ],
+      "texture": "asphalt",
+      "texture_scale": 0.65
+    },
+    {
+      "id": 43,
+      "shape": {
+        "type": "box",
+        "half": [
+          8.1,
+          0.08,
+          11.093998
+        ]
+      },
+      "position": [
+        92.0085,
+        0.0,
+        50.6535
+      ],
+      "rotation": [
+        0.0,
+        -0.73422056,
+        0.0,
+        0.67891103
+      ],
+      "motion": "static",
+      "path": null,
+      "path_ease": false,
+      "linear_velocity": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "angular_velocity": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "friction": 0.8,
+      "restitution": 0.02,
+      "density": 2200.0,
+      "linear_damping": 0.0,
+      "angular_damping": 0.0,
+      "gravity_scale": 1.0,
+      "lock_rotations": false,
+      "lock_translations": false,
+      "ccd": true,
+      "surface_velocity": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "zone": null,
+      "break_impulse": null,
+      "layers": 1,
+      "collides_with": 4294967295,
+      "sensor": false,
+      "color": [
+        0.16,
+        0.17,
+        0.19
+      ],
+      "texture": "asphalt",
+      "texture_scale": 0.65
+    },
+    {
+      "id": 44,
+      "shape": {
+        "type": "box",
+        "half": [
+          8.1,
+          0.08,
+          11.086883
+        ]
+      },
+      "position": [
+        74.4285,
+        0.0,
+        47.429
+      ],
+      "rotation": [
+        0.0,
+        -0.80025584,
+        0.0,
+        0.59965885
+      ],
+      "motion": "static",
+      "path": null,
+      "path_ease": false,
+      "linear_velocity": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "angular_velocity": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "friction": 0.8,
+      "restitution": 0.02,
+      "density": 2200.0,
+      "linear_damping": 0.0,
+      "angular_damping": 0.0,
+      "gravity_scale": 1.0,
+      "lock_rotations": false,
+      "lock_translations": false,
+      "ccd": true,
+      "surface_velocity": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "zone": null,
+      "break_impulse": null,
+      "layers": 1,
+      "collides_with": 4294967295,
+      "sensor": false,
+      "color": [
+        0.16,
+        0.17,
+        0.19
+      ],
+      "texture": "asphalt",
+      "texture_scale": 0.65
+    },
+    {
+      "id": 45,
+      "shape": {
+        "type": "box",
+        "half": [
+          8.1,
+          0.08,
+          11.08269
+        ]
+      },
+      "position": [
+        58.0475,
+        -1.4901161e-8,
+        40.397003
+      ],
+      "rotation": [
+        0.0,
+        -0.8667216,
+        0.0,
+        0.49879235
+      ],
+      "motion": "static",
+      "path": null,
+      "path_ease": false,
+      "linear_velocity": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "angular_velocity": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "friction": 0.8,
+      "restitution": 0.02,
+      "density": 2200.0,
+      "linear_damping": 0.0,
+      "angular_damping": 0.0,
+      "gravity_scale": 1.0,
+      "lock_rotations": false,
+      "lock_translations": false,
+      "ccd": true,
+      "surface_velocity": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "zone": null,
+      "break_impulse": null,
+      "layers": 1,
+      "collides_with": 4294967295,
+      "sensor": false,
+      "color": [
+        0.16,
+        0.17,
+        0.19
+      ],
+      "texture": "asphalt",
+      "texture_scale": 0.65
+    },
+    {
+      "id": 46,
+      "shape": {
+        "type": "box",
+        "half": [
+          8.1,
+          0.08,
+          11.098166
+        ]
+      },
+      "position": [
+        43.623,
+        7.450581e-9,
+        29.8485
+      ],
+      "rotation": [
+        0.0,
+        -0.91420156,
+        0.0,
+        0.4052598
+      ],
+      "motion": "static",
+      "path": null,
+      "path_ease": false,
+      "linear_velocity": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "angular_velocity": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "friction": 0.8,
+      "restitution": 0.02,
+      "density": 2200.0,
+      "linear_damping": 0.0,
+      "angular_damping": 0.0,
+      "gravity_scale": 1.0,
+      "lock_rotations": false,
+      "lock_translations": false,
+      "ccd": true,
+      "surface_velocity": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "zone": null,
+      "break_impulse": null,
+      "layers": 1,
+      "collides_with": 4294967295,
+      "sensor": false,
+      "color": [
+        0.16,
+        0.17,
+        0.19
+      ],
+      "texture": "asphalt",
+      "texture_scale": 0.65
+    },
+    {
+      "id": 47,
+      "shape": {
+        "type": "box",
+        "half": [
+          8.1,
+          0.08,
+          11.104388
+        ]
+      },
+      "position": [
+        30.821499,
+        1.4901161e-8,
+        17.2305
+      ],
+      "rotation": [
+        0.0,
+        -0.9303726,
+        0.0,
+        0.36661533
+      ],
+      "motion": "static",
+      "path": null,
+      "path_ease": false,
+      "linear_velocity": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "angular_velocity": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "friction": 0.8,
+      "restitution": 0.02,
+      "density": 2200.0,
+      "linear_damping": 0.0,
+      "angular_damping": 0.0,
+      "gravity_scale": 1.0,
+      "lock_rotations": false,
+      "lock_translations": false,
+      "ccd": true,
+      "surface_velocity": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "zone": null,
+      "break_impulse": null,
+      "layers": 1,
+      "collides_with": 4294967295,
+      "sensor": false,
+      "color": [
+        0.16,
+        0.17,
+        0.19
+      ],
+      "texture": "asphalt",
+      "texture_scale": 0.65
+    },
+    {
+      "id": 48,
+      "shape": {
+        "type": "box",
+        "half": [
+          8.1,
+          0.08,
+          11.106233
+        ]
+      },
+      "position": [
+        18.7915,
+        0.0,
+        3.8470001
+      ],
+      "rotation": [
+        0.0,
+        -0.9370113,
+        0.0,
+        0.34929904
+      ],
+      "motion": "static",
+      "path": null,
+      "path_ease": false,
+      "linear_velocity": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "angular_velocity": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "friction": 0.8,
+      "restitution": 0.02,
+      "density": 2200.0,
+      "linear_damping": 0.0,
+      "angular_damping": 0.0,
+      "gravity_scale": 1.0,
+      "lock_rotations": false,
+      "lock_translations": false,
+      "ccd": true,
+      "surface_velocity": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "zone": null,
+      "break_impulse": null,
+      "layers": 1,
+      "collides_with": 4294967295,
+      "sensor": false,
+      "color": [
+        0.16,
+        0.17,
+        0.19
+      ],
+      "texture": "asphalt",
+      "texture_scale": 0.65
+    },
+    {
+      "id": 49,
+      "shape": {
+        "type": "box",
+        "half": [
+          8.1,
+          0.08,
+          11.465683
+        ]
+      },
+      "position": [
+        6.6794996,
+        7.450581e-9,
+        -9.9505005
+      ],
+      "rotation": [
+        0.0,
+        -0.93466413,
+        0.0,
+        0.35553196
+      ],
+      "motion": "static",
+      "path": null,
+      "path_ease": false,
+      "linear_velocity": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "angular_velocity": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "friction": 0.8,
+      "restitution": 0.02,
+      "density": 2200.0,
+      "linear_damping": 0.0,
+      "angular_damping": 0.0,
+      "gravity_scale": 1.0,
+      "lock_rotations": false,
+      "lock_translations": false,
+      "ccd": true,
+      "surface_velocity": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "zone": null,
+      "break_impulse": null,
+      "layers": 1,
+      "collides_with": 4294967295,
+      "sensor": false,
+      "color": [
+        0.16,
+        0.17,
+        0.19
+      ],
+      "texture": "asphalt",
+      "texture_scale": 0.65
+    },
+    {
+      "id": 50,
+      "shape": {
+        "type": "box",
+        "half": [
+          8.1,
+          0.08,
+          11.065006
+        ]
+      },
+      "position": [
+        -6.6715,
+        0.0,
+        -22.368
+      ],
+      "rotation": [
+        0.0,
+        -0.89594203,
+        0.0,
+        0.444171
+      ],
+      "motion": "static",
+      "path": null,
+      "path_ease": false,
+      "linear_velocity": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "angular_velocity": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "friction": 0.8,
+      "restitution": 0.02,
+      "density": 2200.0,
+      "linear_damping": 0.0,
+      "angular_damping": 0.0,
+      "gravity_scale": 1.0,
+      "lock_rotations": false,
+      "lock_translations": false,
+      "ccd": true,
+      "surface_velocity": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "zone": null,
+      "break_impulse": null,
+      "layers": 1,
+      "collides_with": 4294967295,
+      "sensor": false,
+      "color": [
+        0.16,
+        0.17,
+        0.19
+      ],
+      "texture": "asphalt",
+      "texture_scale": 0.65
+    },
+    {
+      "id": 51,
+      "shape": {
+        "type": "box",
+        "half": [
+          8.1,
+          0.08,
+          11.083163
+        ]
+      },
+      "position": [
+        -22.251999,
+        -7.450581e-9,
+        -30.823
+      ],
+      "rotation": [
+        0.0,
+        -0.8178125,
+        0.0,
+        0.5754848
+      ],
+      "motion": "static",
+      "path": null,
+      "path_ease": false,
+      "linear_velocity": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "angular_velocity": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "friction": 0.8,
+      "restitution": 0.02,
+      "density": 2200.0,
+      "linear_damping": 0.0,
+      "angular_damping": 0.0,
+      "gravity_scale": 1.0,
+      "lock_rotations": false,
+      "lock_translations": false,
+      "ccd": true,
+      "surface_velocity": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "zone": null,
+      "break_impulse": null,
+      "layers": 1,
+      "collides_with": 4294967295,
+      "sensor": false,
+      "color": [
+        0.16,
+        0.17,
+        0.19
+      ],
+      "texture": "asphalt",
+      "texture_scale": 0.65
+    },
+    {
+      "id": 52,
+      "shape": {
+        "type": "box",
+        "half": [
+          8.1,
+          0.08,
+          11.093949
+        ]
+      },
+      "position": [
+        -39.586,
+        0.0,
+        -35.217003
+      ],
+      "rotation": [
+        0.0,
+        -0.75883055,
+        0.0,
+        0.6512881
+      ],
+      "motion": "static",
+      "path": null,
+      "path_ease": false,
+      "linear_velocity": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "angular_velocity": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "friction": 0.8,
+      "restitution": 0.02,
+      "density": 2200.0,
+      "linear_damping": 0.0,
+      "angular_damping": 0.0,
+      "gravity_scale": 1.0,
+      "lock_rotations": false,
+      "lock_translations": false,
+      "ccd": true,
+      "surface_velocity": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "zone": null,
+      "break_impulse": null,
+      "layers": 1,
+      "collides_with": 4294967295,
+      "sensor": false,
+      "color": [
+        0.16,
+        0.17,
+        0.19
+      ],
+      "texture": "asphalt",
+      "texture_scale": 0.65
+    },
+    {
+      "id": 53,
+      "shape": {
+        "type": "box",
+        "half": [
+          8.1,
+          0.08,
+          11.0421295
+        ]
+      },
+      "position": [
+        -57.3615,
+        0.0,
+        -35.688004
+      ],
+      "rotation": [
+        0.0,
+        -0.67088765,
+        0.0,
+        0.741559
+      ],
+      "motion": "static",
+      "path": null,
+      "path_ease": false,
+      "linear_velocity": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "angular_velocity": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "friction": 0.8,
+      "restitution": 0.02,
+      "density": 2200.0,
+      "linear_damping": 0.0,
+      "angular_damping": 0.0,
+      "gravity_scale": 1.0,
+      "lock_rotations": false,
+      "lock_translations": false,
+      "ccd": true,
+      "surface_velocity": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "zone": null,
+      "break_impulse": null,
+      "layers": 1,
+      "collides_with": 4294967295,
+      "sensor": false,
+      "color": [
+        0.16,
+        0.17,
+        0.19
+      ],
+      "texture": "asphalt",
+      "texture_scale": 0.65
+    },
+    {
+      "id": 54,
+      "shape": {
+        "type": "box",
+        "half": [
+          8.1,
+          0.08,
+          10.759993
+        ]
+      },
+      "position": [
+        -72.212,
+        -7.450581e-9,
+        -28.5205
+      ],
+      "rotation": [
+        0.0,
+        -0.3707043,
+        0.0,
+        0.928751
+      ],
+      "motion": "static",
+      "path": null,
+      "path_ease": false,
+      "linear_velocity": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "angular_velocity": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "friction": 0.8,
+      "restitution": 0.02,
+      "density": 2200.0,
+      "linear_damping": 0.0,
+      "angular_damping": 0.0,
+      "gravity_scale": 1.0,
+      "lock_rotations": false,
+      "lock_translations": false,
+      "ccd": true,
+      "surface_velocity": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "zone": null,
+      "break_impulse": null,
+      "layers": 1,
+      "collides_with": 4294967295,
+      "sensor": false,
+      "color": [
+        0.16,
+        0.17,
+        0.19
+      ],
+      "texture": "asphalt",
+      "texture_scale": 0.65
+    },
+    {
+      "id": 55,
+      "shape": {
+        "type": "box",
+        "half": [
+          8.1,
+          0.08,
+          11.077288
+        ]
+      },
+      "position": [
+        -79.0255,
+        0.0,
+        -13.314501
+      ],
+      "rotation": [
+        0.0,
+        -0.04767837,
+        0.0,
+        0.99886274
+      ],
+      "motion": "static",
+      "path": null,
+      "path_ease": false,
+      "linear_velocity": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "angular_velocity": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "friction": 0.8,
+      "restitution": 0.02,
+      "density": 2200.0,
+      "linear_damping": 0.0,
+      "angular_damping": 0.0,
+      "gravity_scale": 1.0,
+      "lock_rotations": false,
+      "lock_translations": false,
+      "ccd": true,
+      "surface_velocity": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "zone": null,
+      "break_impulse": null,
+      "layers": 1,
+      "collides_with": 4294967295,
+      "sensor": false,
+      "color": [
+        0.16,
+        0.17,
+        0.19
+      ],
+      "texture": "asphalt",
+      "texture_scale": 0.65
+    },
+    {
+      "id": 56,
+      "shape": {
+        "type": "box",
+        "half": [
+          8.1,
+          0.08,
+          11.105087
+        ]
+      },
+      "position": [
+        -79.8405,
+        0.0,
+        4.6150002
+      ],
+      "rotation": [
+        0.0,
+        0.0021945264,
+        0.0,
+        0.9999976
+      ],
+      "motion": "static",
+      "path": null,
+      "path_ease": false,
+      "linear_velocity": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "angular_velocity": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "friction": 0.8,
+      "restitution": 0.02,
+      "density": 2200.0,
+      "linear_damping": 0.0,
+      "angular_damping": 0.0,
+      "gravity_scale": 1.0,
+      "lock_rotations": false,
+      "lock_translations": false,
+      "ccd": true,
+      "surface_velocity": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "zone": null,
+      "break_impulse": null,
+      "layers": 1,
+      "collides_with": 4294967295,
+      "sensor": false,
+      "color": [
+        0.16,
+        0.17,
+        0.19
+      ],
+      "texture": "asphalt",
+      "texture_scale": 0.65
+    },
+    {
+      "id": 57,
+      "shape": {
+        "type": "box",
+        "half": [
+          8.1,
+          0.08,
+          11.104775
+        ]
+      },
+      "position": [
+        -79.871506,
+        -1.4901161e-8,
+        22.6125
+      ],
+      "rotation": [
+        0.0,
+        -0.0039171977,
+        0.0,
+        0.9999924
+      ],
+      "motion": "static",
+      "path": null,
+      "path_ease": false,
+      "linear_velocity": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "angular_velocity": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "friction": 0.8,
+      "restitution": 0.02,
+      "density": 2200.0,
+      "linear_damping": 0.0,
+      "angular_damping": 0.0,
+      "gravity_scale": 1.0,
+      "lock_rotations": false,
+      "lock_translations": false,
+      "ccd": true,
+      "surface_velocity": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "zone": null,
+      "break_impulse": null,
+      "layers": 1,
+      "collides_with": 4294967295,
+      "sensor": false,
+      "color": [
+        0.16,
+        0.17,
+        0.19
+      ],
+      "texture": "asphalt",
+      "texture_scale": 0.65
+    },
+    {
+      "id": 58,
+      "shape": {
+        "type": "box",
+        "half": [
+          8.1,
+          0.08,
+          11.465145
+        ]
+      },
+      "position": [
+        -80.4915,
+        0.0,
+        40.954002
+      ],
+      "rotation": [
+        0.0,
+        -0.029368954,
+        0.0,
+        0.99956864
+      ],
+      "motion": "static",
+      "path": null,
+      "path_ease": false,
+      "linear_velocity": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "angular_velocity": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "friction": 0.8,
+      "restitution": 0.02,
+      "density": 2200.0,
+      "linear_damping": 0.0,
+      "angular_damping": 0.0,
+      "gravity_scale": 1.0,
+      "lock_rotations": false,
+      "lock_translations": false,
+      "ccd": true,
+      "surface_velocity": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "zone": null,
+      "break_impulse": null,
+      "layers": 1,
+      "collides_with": 4294967295,
+      "sensor": false,
+      "color": [
+        0.16,
+        0.17,
+        0.19
+      ],
+      "texture": "asphalt",
+      "texture_scale": 0.65
+    },
+    {
+      "id": 59,
+      "shape": {
+        "type": "box",
+        "half": [
+          8.1,
+          0.08,
+          11.105668
+        ]
+      },
+      "position": [
+        -81.9265,
+        -7.450581e-9,
+        59.253
+      ],
+      "rotation": [
+        0.0,
+        -0.049255937,
+        0.0,
+        0.9987862
+      ],
+      "motion": "static",
+      "path": null,
+      "path_ease": false,
+      "linear_velocity": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "angular_velocity": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "friction": 0.8,
+      "restitution": 0.02,
+      "density": 2200.0,
+      "linear_damping": 0.0,
+      "angular_damping": 0.0,
+      "gravity_scale": 1.0,
+      "lock_rotations": false,
+      "lock_translations": false,
+      "ccd": true,
+      "surface_velocity": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "zone": null,
+      "break_impulse": null,
+      "layers": 1,
+      "collides_with": 4294967295,
+      "sensor": false,
+      "color": [
+        0.16,
+        0.17,
+        0.19
+      ],
+      "texture": "asphalt",
+      "texture_scale": 0.65
+    },
+    {
+      "id": 60,
+      "shape": {
+        "type": "box",
+        "half": [
+          8.1,
+          0.08,
+          11.099023
+        ]
+      },
+      "position": [
+        -83.6595,
+        0.0,
+        77.162
+      ],
+      "rotation": [
+        0.0,
+        -0.047172584,
+        0.0,
+        0.99888676
+      ],
+      "motion": "static",
+      "path": null,
+      "path_ease": false,
+      "linear_velocity": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "angular_velocity": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "friction": 0.8,
+      "restitution": 0.02,
+      "density": 2200.0,
+      "linear_damping": 0.0,
+      "angular_damping": 0.0,
+      "gravity_scale": 1.0,
+      "lock_rotations": false,
+      "lock_translations": false,
+      "ccd": true,
+      "surface_velocity": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "zone": null,
+      "break_impulse": null,
+      "layers": 1,
+      "collides_with": 4294967295,
+      "sensor": false,
+      "color": [
+        0.16,
+        0.17,
+        0.19
+      ],
+      "texture": "asphalt",
+      "texture_scale": 0.65
+    },
+    {
+      "id": 61,
+      "shape": {
+        "type": "box",
+        "half": [
+          8.1,
+          0.08,
+          11.088014
+        ]
+      },
+      "position": [
+        -83.599,
+        -7.450581e-9,
+        95.050995
+      ],
+      "rotation": [
+        0.0,
+        0.05061037,
+        0.0,
+        0.9987185
+      ],
+      "motion": "static",
+      "path": null,
+      "path_ease": false,
+      "linear_velocity": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "angular_velocity": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "friction": 0.8,
+      "restitution": 0.02,
+      "density": 2200.0,
+      "linear_damping": 0.0,
+      "angular_damping": 0.0,
+      "gravity_scale": 1.0,
+      "lock_rotations": false,
+      "lock_translations": false,
+      "ccd": true,
+      "surface_velocity": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "zone": null,
+      "break_impulse": null,
+      "layers": 1,
+      "collides_with": 4294967295,
+      "sensor": false,
+      "color": [
+        0.16,
+        0.17,
+        0.19
+      ],
+      "texture": "asphalt",
+      "texture_scale": 0.65
+    },
+    {
+      "id": 62,
+      "shape": {
+        "type": "box",
+        "half": [
+          8.1,
+          0.08,
+          11.105209
+        ]
+      },
+      "position": [
+        -80.5365,
+        -7.450581e-9,
+        112.7245
+      ],
+      "rotation": [
+        0.0,
+        0.12058482,
+        0.0,
+        0.9927031
+      ],
+      "motion": "static",
+      "path": null,
+      "path_ease": false,
+      "linear_velocity": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "angular_velocity": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "friction": 0.8,
+      "restitution": 0.02,
+      "density": 2200.0,
+      "linear_damping": 0.0,
+      "angular_damping": 0.0,
+      "gravity_scale": 1.0,
+      "lock_rotations": false,
+      "lock_translations": false,
+      "ccd": true,
+      "surface_velocity": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "zone": null,
+      "break_impulse": null,
+      "layers": 1,
+      "collides_with": 4294967295,
+      "sensor": false,
+      "color": [
+        0.16,
+        0.17,
+        0.19
+      ],
+      "texture": "asphalt",
+      "texture_scale": 0.65
+    },
+    {
+      "id": 63,
+      "shape": {
+        "type": "box",
+        "half": [
+          8.1,
+          0.08,
+          11.032304
+        ]
+      },
+      "position": [
+        -77.431,
+        0.0,
+        130.3375
+      ],
+      "rotation": [
+        0.0,
+        0.0533455,
+        0.0,
+        0.9985761
+      ],
+      "motion": "static",
+      "path": null,
+      "path_ease": false,
+      "linear_velocity": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "angular_velocity": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "friction": 0.8,
+      "restitution": 0.02,
+      "density": 2200.0,
+      "linear_damping": 0.0,
+      "angular_damping": 0.0,
+      "gravity_scale": 1.0,
+      "lock_rotations": false,
+      "lock_translations": false,
+      "ccd": true,
+      "surface_velocity": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "zone": null,
+      "break_impulse": null,
+      "layers": 1,
+      "collides_with": 4294967295,
+      "sensor": false,
+      "color": [
+        0.16,
+        0.17,
+        0.19
+      ],
+      "texture": "asphalt",
+      "texture_scale": 0.65
+    },
+    {
+      "id": 64,
+      "shape": {
+        "type": "box",
+        "half": [
+          8.1,
+          0.08,
+          9.811279
+        ]
+      },
+      "position": [
+        -83.306,
+        0.0,
+        142.7875
+      ],
+      "rotation": [
+        0.0,
+        -0.51773405,
+        0.0,
+        0.8555416
+      ],
+      "motion": "static",
+      "path": null,
+      "path_ease": false,
+      "linear_velocity": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "angular_velocity": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "friction": 0.8,
+      "restitution": 0.02,
+      "density": 2200.0,
+      "linear_damping": 0.0,
+      "angular_damping": 0.0,
+      "gravity_scale": 1.0,
+      "lock_rotations": false,
+      "lock_translations": false,
+      "ccd": true,
+      "surface_velocity": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "zone": null,
+      "break_impulse": null,
+      "layers": 1,
+      "collides_with": 4294967295,
+      "sensor": false,
+      "color": [
+        0.16,
+        0.17,
+        0.19
+      ],
+      "texture": "asphalt",
+      "texture_scale": 0.65
+    },
+    {
+      "id": 65,
+      "shape": {
+        "type": "box",
+        "half": [
+          8.1,
+          0.08,
+          10.89662
+        ]
+      },
+      "position": [
+        -94.6745,
+        0.0,
+        138.836
+      ],
+      "rotation": [
+        0.0,
+        -0.96336395,
+        0.0,
+        0.2681977
+      ],
+      "motion": "static",
+      "path": null,
+      "path_ease": false,
+      "linear_velocity": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "angular_velocity": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "friction": 0.8,
+      "restitution": 0.02,
+      "density": 2200.0,
+      "linear_damping": 0.0,
+      "angular_damping": 0.0,
+      "gravity_scale": 1.0,
+      "lock_rotations": false,
+      "lock_translations": false,
+      "ccd": true,
+      "surface_velocity": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "zone": null,
+      "break_impulse": null,
+      "layers": 1,
+      "collides_with": 4294967295,
+      "sensor": false,
+      "color": [
+        0.16,
+        0.17,
+        0.19
+      ],
+      "texture": "asphalt",
+      "texture_scale": 0.65
+    },
+    {
+      "id": 66,
+      "shape": {
+        "type": "box",
+        "half": [
+          8.1,
+          0.08,
+          11.45154
+        ]
+      },
+      "position": [
+        -102.431,
+        7.450581e-9,
+        122.5345
+      ],
+      "rotation": [
+        0.0,
+        -0.98463285,
+        0.0,
+        0.17463721
+      ],
+      "motion": "static",
+      "path": null,
+      "path_ease": false,
+      "linear_velocity": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "angular_velocity": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "friction": 0.8,
+      "restitution": 0.02,
+      "density": 2200.0,
+      "linear_damping": 0.0,
+      "angular_damping": 0.0,
+      "gravity_scale": 1.0,
+      "lock_rotations": false,
+      "lock_translations": false,
+      "ccd": true,
+      "surface_velocity": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "zone": null,
+      "break_impulse": null,
+      "layers": 1,
+      "collides_with": 4294967295,
+      "sensor": false,
+      "color": [
+        0.16,
+        0.17,
+        0.19
+      ],
+      "texture": "asphalt",
+      "texture_scale": 0.65
+    },
+    {
+      "id": 67,
+      "shape": {
+        "type": "box",
+        "half": [
+          8.1,
+          0.08,
+          11.08894
+        ]
+      },
+      "position": [
+        -110.1225,
+        0.0,
+        105.9715
+      ],
+      "rotation": [
+        0.0,
+        -0.96615773,
+        0.0,
+        0.25795215
+      ],
+      "motion": "static",
+      "path": null,
+      "path_ease": false,
+      "linear_velocity": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "angular_velocity": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "friction": 0.8,
+      "restitution": 0.02,
+      "density": 2200.0,
+      "linear_damping": 0.0,
+      "angular_damping": 0.0,
+      "gravity_scale": 1.0,
+      "lock_rotations": false,
+      "lock_translations": false,
+      "ccd": true,
+      "surface_velocity": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "zone": null,
+      "break_impulse": null,
+      "layers": 1,
+      "collides_with": 4294967295,
+      "sensor": false,
+      "color": [
+        0.16,
+        0.17,
+        0.19
+      ],
+      "texture": "asphalt",
+      "texture_scale": 0.65
+    },
+    {
+      "id": 68,
+      "shape": {
+        "type": "box",
+        "half": [
+          8.1,
+          0.08,
+          11.0568075
+        ]
+      },
+      "position": [
+        -121.093,
+        0.0,
+        92.022995
+      ],
+      "rotation": [
+        0.0,
+        -0.91878116,
+        0.0,
+        0.39476722
+      ],
+      "motion": "static",
+      "path": null,
+      "path_ease": false,
+      "linear_velocity": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "angular_velocity": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "friction": 0.8,
+      "restitution": 0.02,
+      "density": 2200.0,
+      "linear_damping": 0.0,
+      "angular_damping": 0.0,
+      "gravity_scale": 1.0,
+      "lock_rotations": false,
+      "lock_translations": false,
+      "ccd": true,
+      "surface_velocity": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "zone": null,
+      "break_impulse": null,
+      "layers": 1,
+      "collides_with": 4294967295,
+      "sensor": false,
+      "color": [
+        0.16,
+        0.17,
+        0.19
+      ],
+      "texture": "asphalt",
+      "texture_scale": 0.65
+    },
+    {
+      "id": 69,
+      "shape": {
+        "type": "box",
+        "half": [
+          8.1,
+          0.08,
+          11.058365
+        ]
+      },
+      "position": [
+        -135.8835,
+        -7.450581e-9,
+        82.501
+      ],
+      "rotation": [
+        0.0,
+        -0.82928634,
+        0.0,
+        0.558824
+      ],
+      "motion": "static",
+      "path": null,
+      "path_ease": false,
+      "linear_velocity": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "angular_velocity": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "friction": 0.8,
+      "restitution": 0.02,
+      "density": 2200.0,
+      "linear_damping": 0.0,
+      "angular_damping": 0.0,
+      "gravity_scale": 1.0,
+      "lock_rotations": false,
+      "lock_translations": false,
+      "ccd": true,
+      "surface_velocity": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "zone": null,
+      "break_impulse": null,
+      "layers": 1,
+      "collides_with": 4294967295,
+      "sensor": false,
+      "color": [
+        0.16,
+        0.17,
+        0.19
+      ],
+      "texture": "asphalt",
+      "texture_scale": 0.65
+    },
+    {
+      "id": 70,
+      "shape": {
+        "type": "box",
+        "half": [
+          8.1,
+          0.08,
+          11.098482
+        ]
+      },
+      "position": [
+        -153.09149,
+        -7.450581e-9,
+        77.9285
+      ],
+      "rotation": [
+        0.0,
+        -0.7532342,
+        0.0,
+        0.65775245
+      ],
+      "motion": "static",
+      "path": null,
+      "path_ease": false,
+      "linear_velocity": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "angular_velocity": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "friction": 0.8,
+      "restitution": 0.02,
+      "density": 2200.0,
+      "linear_damping": 0.0,
+      "angular_damping": 0.0,
+      "gravity_scale": 1.0,
+      "lock_rotations": false,
+      "lock_translations": false,
+      "ccd": true,
+      "surface_velocity": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "zone": null,
+      "break_impulse": null,
+      "layers": 1,
+      "collides_with": 4294967295,
+      "sensor": false,
+      "color": [
+        0.16,
+        0.17,
+        0.19
+      ],
+      "texture": "asphalt",
+      "texture_scale": 0.65
+    },
+    {
+      "id": 71,
+      "shape": {
+        "type": "box",
+        "half": [
+          8.1,
+          0.08,
+          11.101377
+        ]
+      },
+      "position": [
+        -170.99701,
+        -7.450581e-9,
+        76.635
+      ],
+      "rotation": [
+        0.0,
+        -0.71032244,
+        0.0,
+        0.7038765
+      ],
+      "motion": "static",
+      "path": null,
+      "path_ease": false,
+      "linear_velocity": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "angular_velocity": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "friction": 0.8,
+      "restitution": 0.02,
+      "density": 2200.0,
+      "linear_damping": 0.0,
+      "angular_damping": 0.0,
+      "gravity_scale": 1.0,
+      "lock_rotations": false,
+      "lock_translations": false,
+      "ccd": true,
+      "surface_velocity": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "zone": null,
+      "break_impulse": null,
+      "layers": 1,
+      "collides_with": 4294967295,
+      "sensor": false,
+      "color": [
+        0.16,
+        0.17,
+        0.19
+      ],
+      "texture": "asphalt",
+      "texture_scale": 0.65
+    },
+    {
+      "id": 72,
+      "shape": {
+        "type": "box",
+        "half": [
+          8.1,
+          0.08,
+          11.101385
+        ]
+      },
+      "position": [
+        -188.942,
+        0.0,
+        77.455505
+      ],
+      "rotation": [
+        0.0,
+        -0.6706977,
+        0.0,
+        0.7417308
+      ],
+      "motion": "static",
+      "path": null,
+      "path_ease": false,
+      "linear_velocity": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "angular_velocity": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "friction": 0.8,
+      "restitution": 0.02,
+      "density": 2200.0,
+      "linear_damping": 0.0,
+      "angular_damping": 0.0,
+      "gravity_scale": 1.0,
+      "lock_rotations": false,
+      "lock_translations": false,
+      "ccd": true,
+      "surface_velocity": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "zone": null,
+      "break_impulse": null,
+      "layers": 1,
+      "collides_with": 4294967295,
+      "sensor": false,
+      "color": [
+        0.16,
+        0.17,
+        0.19
+      ],
+      "texture": "asphalt",
+      "texture_scale": 0.65
+    },
+    {
+      "id": 73,
+      "shape": {
+        "type": "box",
+        "half": [
+          8.1,
+          0.08,
+          11.098964
+        ]
+      },
+      "position": [
+        -206.673,
+        -7.450581e-9,
+        80.298996
+      ],
+      "rotation": [
+        0.0,
+        -0.62616485,
+        0.0,
+        0.77969074
+      ],
+      "motion": "static",
+      "path": null,
+      "path_ease": false,
+      "linear_velocity": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "angular_velocity": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "friction": 0.8,
+      "restitution": 0.02,
+      "density": 2200.0,
+      "linear_damping": 0.0,
+      "angular_damping": 0.0,
+      "gravity_scale": 1.0,
+      "lock_rotations": false,
+      "lock_translations": false,
+      "ccd": true,
+      "surface_velocity": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "zone": null,
+      "break_impulse": null,
+      "layers": 1,
+      "collides_with": 4294967295,
+      "sensor": false,
+      "color": [
+        0.16,
+        0.17,
+        0.19
+      ],
+      "texture": "asphalt",
+      "texture_scale": 0.65
+    },
+    {
+      "id": 74,
+      "shape": {
+        "type": "box",
+        "half": [
+          8.1,
+          0.08,
+          11.096761
+        ]
+      },
+      "position": [
+        -223.85199,
+        0.0,
+        85.4505
+      ],
+      "rotation": [
+        0.0,
+        -0.5669704,
+        0.0,
+        0.82373816
+      ],
+      "motion": "static",
+      "path": null,
+      "path_ease": false,
+      "linear_velocity": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "angular_velocity": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "friction": 0.8,
+      "restitution": 0.02,
+      "density": 2200.0,
+      "linear_damping": 0.0,
+      "angular_damping": 0.0,
+      "gravity_scale": 1.0,
+      "lock_rotations": false,
+      "lock_translations": false,
+      "ccd": true,
+      "surface_velocity": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "zone": null,
+      "break_impulse": null,
+      "layers": 1,
+      "collides_with": 4294967295,
+      "sensor": false,
+      "color": [
+        0.16,
+        0.17,
+        0.19
+      ],
+      "texture": "asphalt",
+      "texture_scale": 0.65
+    },
+    {
+      "id": 75,
+      "shape": {
+        "type": "box",
+        "half": [
+          8.1,
+          0.08,
+          11.456115
+        ]
+      },
+      "position": [
+        -240.363,
+        0.0,
+        93.309006
+      ],
+      "rotation": [
+        0.0,
+        -0.5014449,
+        0.0,
+        0.8651896
+      ],
+      "motion": "static",
+      "path": null,
+      "path_ease": false,
+      "linear_velocity": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "angular_velocity": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "friction": 0.8,
+      "restitution": 0.02,
+      "density": 2200.0,
+      "linear_damping": 0.0,
+      "angular_damping": 0.0,
+      "gravity_scale": 1.0,
+      "lock_rotations": false,
+      "lock_translations": false,
+      "ccd": true,
+      "surface_velocity": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "zone": null,
+      "break_impulse": null,
+      "layers": 1,
+      "collides_with": 4294967295,
+      "sensor": false,
+      "color": [
+        0.16,
+        0.17,
+        0.19
+      ],
+      "texture": "asphalt",
+      "texture_scale": 0.65
+    },
+    {
+      "id": 76,
+      "shape": {
+        "type": "box",
+        "half": [
+          8.1,
+          0.08,
+          11.09029
+        ]
+      },
+      "position": [
+        -255.383,
+        -7.450581e-9,
+        103.7025
+      ],
+      "rotation": [
+        0.0,
+        -0.4245557,
+        0.0,
+        0.9054019
+      ],
+      "motion": "static",
+      "path": null,
+      "path_ease": false,
+      "linear_velocity": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "angular_velocity": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "friction": 0.8,
+      "restitution": 0.02,
+      "density": 2200.0,
+      "linear_damping": 0.0,
+      "angular_damping": 0.0,
+      "gravity_scale": 1.0,
+      "lock_rotations": false,
+      "lock_translations": false,
+      "ccd": true,
+      "surface_velocity": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "zone": null,
+      "break_impulse": null,
+      "layers": 1,
+      "collides_with": 4294967295,
+      "sensor": false,
+      "color": [
+        0.16,
+        0.17,
+        0.19
+      ],
+      "texture": "asphalt",
+      "texture_scale": 0.65
+    },
+    {
+      "id": 77,
+      "shape": {
+        "type": "box",
+        "half": [
+          8.1,
+          0.08,
+          11.089464
+        ]
+      },
+      "position": [
+        -267.79,
+        0.0,
+        116.550995
+      ],
+      "rotation": [
+        0.0,
+        -0.32351577,
+        0.0,
+        0.9462228
+      ],
+      "motion": "static",
+      "path": null,
+      "path_ease": false,
+      "linear_velocity": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "angular_velocity": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "friction": 0.8,
+      "restitution": 0.02,
+      "density": 2200.0,
+      "linear_damping": 0.0,
+      "angular_damping": 0.0,
+      "gravity_scale": 1.0,
+      "lock_rotations": false,
+      "lock_translations": false,
+      "ccd": true,
+      "surface_velocity": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "zone": null,
+      "break_impulse": null,
+      "layers": 1,
+      "collides_with": 4294967295,
+      "sensor": false,
+      "color": [
+        0.16,
+        0.17,
+        0.19
+      ],
+      "texture": "asphalt",
+      "texture_scale": 0.65
+    },
+    {
+      "id": 78,
+      "shape": {
+        "type": "box",
+        "half": [
+          8.1,
+          0.08,
+          11.101247
+        ]
+      },
+      "position": [
+        -277.71252,
+        0.0,
+        131.487
+      ],
+      "rotation": [
+        0.0,
+        -0.25417152,
+        0.0,
+        0.96715915
+      ],
+      "motion": "static",
+      "path": null,
+      "path_ease": false,
+      "linear_velocity": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "angular_velocity": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "friction": 0.8,
+      "restitution": 0.02,
+      "density": 2200.0,
+      "linear_damping": 0.0,
+      "angular_damping": 0.0,
+      "gravity_scale": 1.0,
+      "lock_rotations": false,
+      "lock_translations": false,
+      "ccd": true,
+      "surface_velocity": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "zone": null,
+      "break_impulse": null,
+      "layers": 1,
+      "collides_with": 4294967295,
+      "sensor": false,
+      "color": [
+        0.16,
+        0.17,
+        0.19
+      ],
+      "texture": "asphalt",
+      "texture_scale": 0.65
+    },
+    {
+      "id": 79,
+      "shape": {
+        "type": "box",
+        "half": [
+          8.1,
+          0.08,
+          11.106258
+        ]
+      },
+      "position": [
+        -286.07202,
+        7.450581e-9,
+        147.41351
+      ],
+      "rotation": [
+        0.0,
+        -0.22444181,
+        0.0,
+        0.9744875
+      ],
+      "motion": "static",
+      "path": null,
+      "path_ease": false,
+      "linear_velocity": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "angular_velocity": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "friction": 0.8,
+      "restitution": 0.02,
+      "density": 2200.0,
+      "linear_damping": 0.0,
+      "angular_damping": 0.0,
+      "gravity_scale": 1.0,
+      "lock_rotations": false,
+      "lock_translations": false,
+      "ccd": true,
+      "surface_velocity": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "zone": null,
+      "break_impulse": null,
+      "layers": 1,
+      "collides_with": 4294967295,
+      "sensor": false,
+      "color": [
+        0.16,
+        0.17,
+        0.19
+      ],
+      "texture": "asphalt",
+      "texture_scale": 0.65
+    },
+    {
+      "id": 80,
+      "shape": {
+        "type": "box",
+        "half": [
+          8.1,
+          0.08,
+          11.104881
+        ]
+      },
+      "position": [
+        -294.00598,
+        0.0,
+        163.5695
+      ],
+      "rotation": [
+        0.0,
+        -0.22809571,
+        0.0,
+        0.9736387
+      ],
+      "motion": "static",
+      "path": null,
+      "path_ease": false,
+      "linear_velocity": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "angular_velocity": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "friction": 0.8,
+      "restitution": 0.02,
+      "density": 2200.0,
+      "linear_damping": 0.0,
+      "angular_damping": 0.0,
+      "gravity_scale": 1.0,
+      "lock_rotations": false,
+      "lock_translations": false,
+      "ccd": true,
+      "surface_velocity": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "zone": null,
+      "break_impulse": null,
+      "layers": 1,
+      "collides_with": 4294967295,
+      "sensor": false,
+      "color": [
+        0.16,
+        0.17,
+        0.19
+      ],
+      "texture": "asphalt",
+      "texture_scale": 0.65
+    },
+    {
+      "id": 81,
+      "shape": {
+        "type": "box",
+        "half": [
+          8.1,
+          0.08,
+          11.070341
+        ]
+      },
+      "position": [
+        -303.319,
+        -7.450581e-9,
+        178.85
+      ],
+      "rotation": [
+        0.0,
+        -0.312098,
+        0.0,
+        0.95004994
+      ],
+      "motion": "static",
+      "path": null,
+      "path_ease": false,
+      "linear_velocity": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "angular_velocity": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "friction": 0.8,
+      "restitution": 0.02,
+      "density": 2200.0,
+      "linear_damping": 0.0,
+      "angular_damping": 0.0,
+      "gravity_scale": 1.0,
+      "lock_rotations": false,
+      "lock_translations": false,
+      "ccd": true,
+      "surface_velocity": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "zone": null,
+      "break_impulse": null,
+      "layers": 1,
+      "collides_with": 4294967295,
+      "sensor": false,
+      "color": [
+        0.16,
+        0.17,
+        0.19
+      ],
+      "texture": "asphalt",
+      "texture_scale": 0.65
+    },
+    {
+      "id": 82,
+      "shape": {
+        "type": "box",
+        "half": [
+          8.1,
+          0.08,
+          10.97054
+        ]
+      },
+      "position": [
+        -316.622,
+        -7.450581e-9,
+        189.9135
+      ],
+      "rotation": [
+        0.0,
+        -0.53206784,
+        0.0,
+        0.84670174
+      ],
+      "motion": "static",
+      "path": null,
+      "path_ease": false,
+      "linear_velocity": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "angular_velocity": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "friction": 0.8,
+      "restitution": 0.02,
+      "density": 2200.0,
+      "linear_damping": 0.0,
+      "angular_damping": 0.0,
+      "gravity_scale": 1.0,
+      "lock_rotations": false,
+      "lock_translations": false,
+      "ccd": true,
+      "surface_velocity": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "zone": null,
+      "break_impulse": null,
+      "layers": 1,
+      "collides_with": 4294967295,
+      "sensor": false,
+      "color": [
+        0.16,
+        0.17,
+        0.19
+      ],
+      "texture": "asphalt",
+      "texture_scale": 0.65
+    },
+    {
+      "id": 83,
+      "shape": {
+        "type": "box",
+        "half": [
+          8.1,
+          0.08,
+          11.080245
+        ]
+      },
+      "position": [
+        -333.58252,
+        -7.450581e-9,
+        193.875
+      ],
+      "rotation": [
+        0.0,
+        -0.70252204,
+        0.0,
+        0.711662
+      ],
+      "motion": "static",
+      "path": null,
+      "path_ease": false,
+      "linear_velocity": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "angular_velocity": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "friction": 0.8,
+      "restitution": 0.02,
+      "density": 2200.0,
+      "linear_damping": 0.0,
+      "angular_damping": 0.0,
+      "gravity_scale": 1.0,
+      "lock_rotations": false,
+      "lock_translations": false,
+      "ccd": true,
+      "surface_velocity": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "zone": null,
+      "break_impulse": null,
+      "layers": 1,
+      "collides_with": 4294967295,
+      "sensor": false,
+      "color": [
+        0.16,
+        0.17,
+        0.19
+      ],
+      "texture": "asphalt",
+      "texture_scale": 0.65
+    },
+    {
+      "id": 84,
+      "shape": {
+        "type": "box",
+        "half": [
+          8.1,
+          0.08,
+          11.368825
+        ]
+      },
+      "position": [
+        -351.39148,
+        -1.4901161e-8,
+        191.20999
+      ],
+      "rotation": [
+        0.0,
+        -0.80629784,
+        0.0,
+        0.5915099
+      ],
+      "motion": "static",
+      "path": null,
+      "path_ease": false,
+      "linear_velocity": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "angular_velocity": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "friction": 0.8,
+      "restitution": 0.02,
+      "density": 2200.0,
+      "linear_damping": 0.0,
+      "angular_damping": 0.0,
+      "gravity_scale": 1.0,
+      "lock_rotations": false,
+      "lock_translations": false,
+      "ccd": true,
+      "surface_velocity": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "zone": null,
+      "break_impulse": null,
+      "layers": 1,
+      "collides_with": 4294967295,
+      "sensor": false,
+      "color": [
+        0.16,
+        0.17,
+        0.19
+      ],
+      "texture": "asphalt",
+      "texture_scale": 0.65
+    },
+    {
+      "id": 85,
+      "shape": {
+        "type": "box",
+        "half": [
+          8.1,
+          0.08,
+          10.7851095
+        ]
+      },
+      "position": [
+        -364.599,
+        0.0,
+        180.9315
+      ],
+      "rotation": [
+        0.0,
+        -0.9653641,
+        0.0,
+        0.26090643
+      ],
+      "motion": "static",
+      "path": null,
+      "path_ease": false,
+      "linear_velocity": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "angular_velocity": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "friction": 0.8,
+      "restitution": 0.02,
+      "density": 2200.0,
+      "linear_damping": 0.0,
+      "angular_damping": 0.0,
+      "gravity_scale": 1.0,
+      "lock_rotations": false,
+      "lock_translations": false,
+      "ccd": true,
+      "surface_velocity": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "zone": null,
+      "break_impulse": null,
+      "layers": 1,
+      "collides_with": 4294967295,
+      "sensor": false,
+      "color": [
+        0.16,
+        0.17,
+        0.19
+      ],
+      "texture": "asphalt",
+      "texture_scale": 0.65
+    },
+    {
+      "id": 86,
+      "shape": {
+        "type": "box",
+        "half": [
+          8.1,
+          0.08,
+          10.978884
+        ]
+      },
+      "position": [
+        -366.485,
+        -7.450581e-9,
+        164.9165
+      ],
+      "rotation": [
+        0.0,
+        0.98993623,
+        0.0,
+        0.14151433
+      ],
+      "motion": "static",
+      "path": null,
+      "path_ease": false,
+      "linear_velocity": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "angular_velocity": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "friction": 0.8,
+      "restitution": 0.02,
+      "density": 2200.0,
+      "linear_damping": 0.0,
+      "angular_damping": 0.0,
+      "gravity_scale": 1.0,
+      "lock_rotations": false,
+      "lock_translations": false,
+      "ccd": true,
+      "surface_velocity": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "zone": null,
+      "break_impulse": null,
+      "layers": 1,
+      "collides_with": 4294967295,
+      "sensor": false,
+      "color": [
+        0.16,
+        0.17,
+        0.19
+      ],
+      "texture": "asphalt",
+      "texture_scale": 0.65
+    },
+    {
+      "id": 87,
+      "shape": {
+        "type": "box",
+        "half": [
+          8.1,
+          0.08,
+          11.089774
+        ]
+      },
+      "position": [
+        -358.49847,
+        0.0,
+        149.29599
+      ],
+      "rotation": [
+        0.0,
+        0.9462157,
+        0.0,
+        0.32353663
+      ],
+      "motion": "static",
+      "path": null,
+      "path_ease": false,
+      "linear_velocity": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "angular_velocity": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "friction": 0.8,
+      "restitution": 0.02,
+      "density": 2200.0,
+      "linear_damping": 0.0,
+      "angular_damping": 0.0,
+      "gravity_scale": 1.0,
+      "lock_rotations": false,
+      "lock_translations": false,
+      "ccd": true,
+      "surface_velocity": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "zone": null,
+      "break_impulse": null,
+      "layers": 1,
+      "collides_with": 4294967295,
+      "sensor": false,
+      "color": [
+        0.16,
+        0.17,
+        0.19
+      ],
+      "texture": "asphalt",
+      "texture_scale": 0.65
+    },
+    {
+      "id": 88,
+      "shape": {
+        "type": "box",
+        "half": [
+          8.1,
+          0.08,
+          11.104413
+        ]
+      },
+      "position": [
+        -346.72247,
+        0.0,
+        135.74399
+      ],
+      "rotation": [
+        0.0,
+        0.9264668,
+        0.0,
+        0.3763764
+      ],
+      "motion": "static",
+      "path": null,
+      "path_ease": false,
+      "linear_velocity": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "angular_velocity": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "friction": 0.8,
+      "restitution": 0.02,
+      "density": 2200.0,
+      "linear_damping": 0.0,
+      "angular_damping": 0.0,
+      "gravity_scale": 1.0,
+      "lock_rotations": false,
+      "lock_translations": false,
+      "ccd": true,
+      "surface_velocity": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "zone": null,
+      "break_impulse": null,
+      "layers": 1,
+      "collides_with": 4294967295,
+      "sensor": false,
+      "color": [
+        0.16,
+        0.17,
+        0.19
+      ],
+      "texture": "asphalt",
+      "texture_scale": 0.65
+    },
+    {
+      "id": 89,
+      "shape": {
+        "type": "box",
+        "half": [
+          8.1,
+          0.08,
+          11.103803
+        ]
+      },
+      "position": [
+        -333.78998,
+        -1.4901161e-8,
+        123.2415
+      ],
+      "rotation": [
+        0.0,
+        0.9145423,
+        0.0,
+        0.40449038
+      ],
+      "motion": "static",
+      "path": null,
+      "path_ease": false,
+      "linear_velocity": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "angular_velocity": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "friction": 0.8,
+      "restitution": 0.02,
+      "density": 2200.0,
+      "linear_damping": 0.0,
+      "angular_damping": 0.0,
+      "gravity_scale": 1.0,
+      "lock_rotations": false,
+      "lock_translations": false,
+      "ccd": true,
+      "surface_velocity": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "zone": null,
+      "break_impulse": null,
+      "layers": 1,
+      "collides_with": 4294967295,
+      "sensor": false,
+      "color": [
+        0.16,
+        0.17,
+        0.19
+      ],
+      "texture": "asphalt",
+      "texture_scale": 0.65
+    },
+    {
+      "id": 90,
+      "shape": {
+        "type": "box",
+        "half": [
+          8.1,
+          0.08,
+          11.103666
+        ]
+      },
+      "position": [
+        -320.0105,
+        0.0,
+        111.69
+      ],
+      "rotation": [
+        0.0,
+        0.89750975,
+        0.0,
+        0.44099465
+      ],
+      "motion": "static",
+      "path": null,
+      "path_ease": false,
+      "linear_velocity": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "angular_velocity": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "friction": 0.8,
+      "restitution": 0.02,
+      "density": 2200.0,
+      "linear_damping": 0.0,
+      "angular_damping": 0.0,
+      "gravity_scale": 1.0,
+      "lock_rotations": false,
+      "lock_translations": false,
+      "ccd": true,
+      "surface_velocity": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "zone": null,
+      "break_impulse": null,
+      "layers": 1,
+      "collides_with": 4294967295,
+      "sensor": false,
+      "color": [
+        0.16,
+        0.17,
+        0.19
+      ],
+      "texture": "asphalt",
+      "texture_scale": 0.65
+    },
+    {
+      "id": 91,
+      "shape": {
+        "type": "box",
+        "half": [
+          8.1,
+          0.08,
+          11.104625
+        ]
+      },
+      "position": [
+        -305.403,
+        -7.450581e-9,
+        101.19701
+      ],
+      "rotation": [
+        0.0,
+        0.88178366,
+        0.0,
+        0.47165412
+      ],
+      "motion": "static",
+      "path": null,
+      "path_ease": false,
+      "linear_velocity": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "angular_velocity": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "friction": 0.8,
+      "restitution": 0.02,
+      "density": 2200.0,
+      "linear_damping": 0.0,
+      "angular_damping": 0.0,
+      "gravity_scale": 1.0,
+      "lock_rotations": false,
+      "lock_translations": false,
+      "ccd": true,
+      "surface_velocity": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "zone": null,
+      "break_impulse": null,
+      "layers": 1,
+      "collides_with": 4294967295,
+      "sensor": false,
+      "color": [
+        0.16,
+        0.17,
+        0.19
+      ],
+      "texture": "asphalt",
+      "texture_scale": 0.65
+    },
+    {
+      "id": 92,
+      "shape": {
+        "type": "box",
+        "half": [
+          8.1,
+          0.08,
+          11.4657
+        ]
+      },
+      "position": [
+        -289.9385,
+        0.0,
+        91.31
+      ],
+      "rotation": [
+        0.0,
+        0.87254417,
+        0.0,
+        0.48853526
+      ],
+      "motion": "static",
+      "path": null,
+      "path_ease": false,
+      "linear_velocity": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "angular_velocity": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "friction": 0.8,
+      "restitution": 0.02,
+      "density": 2200.0,
+      "linear_damping": 0.0,
+      "angular_damping": 0.0,
+      "gravity_scale": 1.0,
+      "lock_rotations": false,
+      "lock_translations": false,
+      "ccd": true,
+      "surface_velocity": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "zone": null,
+      "break_impulse": null,
+      "layers": 1,
+      "collides_with": 4294967295,
+      "sensor": false,
+      "color": [
+        0.16,
+        0.17,
+        0.19
+      ],
+      "texture": "asphalt",
+      "texture_scale": 0.65
+    },
+    {
+      "id": 93,
+      "shape": {
+        "type": "box",
+        "half": [
+          8.1,
+          0.08,
+          11.105647
+        ]
+      },
+      "position": [
+        -274.173,
+        0.0,
+        81.904495
+      ],
+      "rotation": [
+        0.0,
+        0.866464,
+        0.0,
+        0.49923953
+      ],
+      "motion": "static",
+      "path": null,
+      "path_ease": false,
+      "linear_velocity": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "angular_velocity": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "friction": 0.8,
+      "restitution": 0.02,
+      "density": 2200.0,
+      "linear_damping": 0.0,
+      "angular_damping": 0.0,
+      "gravity_scale": 1.0,
+      "lock_rotations": false,
+      "lock_translations": false,
+      "ccd": true,
+      "surface_velocity": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "zone": null,
+      "break_impulse": null,
+      "layers": 1,
+      "collides_with": 4294967295,
+      "sensor": false,
+      "color": [
+        0.16,
+        0.17,
+        0.19
+      ],
+      "texture": "asphalt",
+      "texture_scale": 0.65
+    },
+    {
+      "id": 94,
+      "shape": {
+        "type": "box",
+        "half": [
+          8.1,
+          0.08,
+          11.105789
+        ]
+      },
+      "position": [
+        -258.491,
+        0.0,
+        73.072495
+      ],
+      "rotation": [
+        0.0,
+        0.8601874,
+        0.0,
+        0.50997806
+      ],
+      "motion": "static",
+      "path": null,
+      "path_ease": false,
+      "linear_velocity": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "angular_velocity": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "friction": 0.8,
+      "restitution": 0.02,
+      "density": 2200.0,
+      "linear_damping": 0.0,
+      "angular_damping": 0.0,
+      "gravity_scale": 1.0,
+      "lock_rotations": false,
+      "lock_translations": false,
+      "ccd": true,
+      "surface_velocity": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "zone": null,
+      "break_impulse": null,
+      "layers": 1,
+      "collides_with": 4294967295,
+      "sensor": false,
+      "color": [
+        0.16,
+        0.17,
+        0.19
+      ],
+      "texture": "asphalt",
+      "texture_scale": 0.65
+    },
+    {
+      "id": 95,
+      "shape": {
+        "type": "box",
+        "half": [
+          8.1,
+          0.08,
+          11.105501
+        ]
+      },
+      "position": [
+        -242.5455,
+        -1.4901161e-8,
+        64.7295
+      ],
+      "rotation": [
+        0.0,
+        0.85064423,
+        0.0,
+        0.5257418
+      ],
+      "motion": "static",
+      "path": null,
+      "path_ease": false,
+      "linear_velocity": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "angular_velocity": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "friction": 0.8,
+      "restitution": 0.02,
+      "density": 2200.0,
+      "linear_damping": 0.0,
+      "angular_damping": 0.0,
+      "gravity_scale": 1.0,
+      "lock_rotations": false,
+      "lock_translations": false,
+      "ccd": true,
+      "surface_velocity": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "zone": null,
+      "break_impulse": null,
+      "layers": 1,
+      "collides_with": 4294967295,
+      "sensor": false,
+      "color": [
+        0.16,
+        0.17,
+        0.19
+      ],
+      "texture": "asphalt",
+      "texture_scale": 0.65
+    },
+    {
+      "id": 96,
+      "shape": {
+        "type": "box",
+        "half": [
+          8.1,
+          0.08,
+          11.105207
+        ]
+      },
+      "position": [
+        -226.289,
+        0.0,
+        57.013
+      ],
+      "rotation": [
+        0.0,
+        0.8397198,
+        0.0,
+        0.54302
+      ],
+      "motion": "static",
+      "path": null,
+      "path_ease": false,
+      "linear_velocity": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "angular_velocity": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "friction": 0.8,
+      "restitution": 0.02,
+      "density": 2200.0,
+      "linear_damping": 0.0,
+      "angular_damping": 0.0,
+      "gravity_scale": 1.0,
+      "lock_rotations": false,
+      "lock_translations": false,
+      "ccd": true,
+      "surface_velocity": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "zone": null,
+      "break_impulse": null,
+      "layers": 1,
+      "collides_with": 4294967295,
+      "sensor": false,
+      "color": [
+        0.16,
+        0.17,
+        0.19
+      ],
+      "texture": "asphalt",
+      "texture_scale": 0.65
+    },
+    {
+      "id": 97,
+      "shape": {
+        "type": "box",
+        "half": [
+          8.1,
+          0.08,
+          11.105839
+        ]
+      },
+      "position": [
+        -209.74301,
+        0.0,
+        49.935997
+      ],
+      "rotation": [
+        0.0,
+        0.8294932,
+        0.0,
+        0.5585168
+      ],
+      "motion": "static",
+      "path": null,
+      "path_ease": false,
+      "linear_velocity": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "angular_velocity": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "friction": 0.8,
+      "restitution": 0.02,
+      "density": 2200.0,
+      "linear_damping": 0.0,
+      "angular_damping": 0.0,
+      "gravity_scale": 1.0,
+      "lock_rotations": false,
+      "lock_translations": false,
+      "ccd": true,
+      "surface_velocity": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "zone": null,
+      "break_impulse": null,
+      "layers": 1,
+      "collides_with": 4294967295,
+      "sensor": false,
+      "color": [
+        0.16,
+        0.17,
+        0.19
+      ],
+      "texture": "asphalt",
+      "texture_scale": 0.65
+    },
+    {
+      "id": 98,
+      "shape": {
+        "type": "box",
+        "half": [
+          8.1,
+          0.08,
+          11.105488
+        ]
+      },
+      "position": [
+        -192.983,
+        0.0,
+        43.3765
+      ],
+      "rotation": [
+        0.0,
+        0.82241786,
+        0.0,
+        0.5688839
+      ],
+      "motion": "static",
+      "path": null,
+      "path_ease": false,
+      "linear_velocity": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "angular_velocity": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "friction": 0.8,
+      "restitution": 0.02,
+      "density": 2200.0,
+      "linear_damping": 0.0,
+      "angular_damping": 0.0,
+      "gravity_scale": 1.0,
+      "lock_rotations": false,
+      "lock_translations": false,
+      "ccd": true,
+      "surface_velocity": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "zone": null,
+      "break_impulse": null,
+      "layers": 1,
+      "collides_with": 4294967295,
+      "sensor": false,
+      "color": [
+        0.16,
+        0.17,
+        0.19
+      ],
+      "texture": "asphalt",
+      "texture_scale": 0.65
+    },
+    {
+      "id": 99,
+      "shape": {
+        "type": "box",
+        "half": [
+          8.1,
+          0.08,
+          11.106066
+        ]
+      },
+      "position": [
+        -176.074,
+        7.450581e-9,
+        37.2095
+      ],
+      "rotation": [
+        0.0,
+        0.81624067,
+        0.0,
+        0.577712
+      ],
+      "motion": "static",
+      "path": null,
+      "path_ease": false,
+      "linear_velocity": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "angular_velocity": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "friction": 0.8,
+      "restitution": 0.02,
+      "density": 2200.0,
+      "linear_damping": 0.0,
+      "angular_damping": 0.0,
+      "gravity_scale": 1.0,
+      "lock_rotations": false,
+      "lock_translations": false,
+      "ccd": true,
+      "surface_velocity": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "zone": null,
+      "break_impulse": null,
+      "layers": 1,
+      "collides_with": 4294967295,
+      "sensor": false,
+      "color": [
+        0.16,
+        0.17,
+        0.19
+      ],
+      "texture": "asphalt",
+      "texture_scale": 0.65
+    },
+    {
+      "id": 100,
+      "shape": {
+        "type": "box",
+        "half": [
+          8.1,
+          0.08,
+          11.106012
+        ]
+      },
+      "position": [
+        -159.05301,
+        -7.450581e-9,
+        31.3555
+      ],
+      "rotation": [
+        0.0,
+        0.8117709,
+        0.0,
+        0.58397603
+      ],
+      "motion": "static",
+      "path": null,
+      "path_ease": false,
+      "linear_velocity": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "angular_velocity": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "friction": 0.8,
+      "restitution": 0.02,
+      "density": 2200.0,
+      "linear_damping": 0.0,
+      "angular_damping": 0.0,
+      "gravity_scale": 1.0,
+      "lock_rotations": false,
+      "lock_translations": false,
+      "ccd": true,
+      "surface_velocity": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "zone": null,
+      "break_impulse": null,
+      "layers": 1,
+      "collides_with": 4294967295,
+      "sensor": false,
+      "color": [
+        0.16,
+        0.17,
+        0.19
+      ],
+      "texture": "asphalt",
+      "texture_scale": 0.65
+    },
+    {
+      "id": 101,
+      "shape": {
+        "type": "box",
+        "half": [
+          8.1,
+          0.08,
+          11.465726
+        ]
+      },
+      "position": [
+        -141.6065,
+        0.0,
+        25.6385
+      ],
+      "rotation": [
+        0.0,
+        0.80780065,
+        0.0,
+        0.5894558
+      ],
+      "motion": "static",
+      "path": null,
+      "path_ease": false,
+      "linear_velocity": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "angular_velocity": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "friction": 0.8,
+      "restitution": 0.02,
+      "density": 2200.0,
+      "linear_damping": 0.0,
+      "angular_damping": 0.0,
+      "gravity_scale": 1.0,
+      "lock_rotations": false,
+      "lock_translations": false,
+      "ccd": true,
+      "surface_velocity": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "zone": null,
+      "break_impulse": null,
+      "layers": 1,
+      "collides_with": 4294967295,
+      "sensor": false,
+      "color": [
+        0.16,
+        0.17,
+        0.19
+      ],
+      "texture": "asphalt",
+      "texture_scale": 0.65
+    },
+    {
+      "id": 102,
+      "shape": {
+        "type": "box",
+        "half": [
+          8.1,
+          0.08,
+          11.106146
+        ]
+      },
+      "position": [
+        -124.078995,
+        7.450581e-9,
+        20.175
+      ],
+      "rotation": [
+        0.0,
+        0.8030483,
+        0.0,
+        0.59591395
+      ],
+      "motion": "static",
+      "path": null,
+      "path_ease": false,
+      "linear_velocity": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "angular_velocity": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "friction": 0.8,
+      "restitution": 0.02,
+      "density": 2200.0,
+      "linear_damping": 0.0,
+      "angular_damping": 0.0,
+      "gravity_scale": 1.0,
+      "lock_rotations": false,
+      "lock_translations": false,
+      "ccd": true,
+      "surface_velocity": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "zone": null,
+      "break_impulse": null,
+      "layers": 1,
+      "collides_with": 4294967295,
+      "sensor": false,
+      "color": [
+        0.16,
+        0.17,
+        0.19
+      ],
+      "texture": "asphalt",
+      "texture_scale": 0.65
+    },
+    {
+      "id": 103,
+      "shape": {
+        "type": "box",
+        "half": [
+          8.1,
+          0.08,
+          11.105795
+        ]
+      },
+      "position": [
+        -106.8105,
+        0.0,
+        15.098
+      ],
+      "rotation": [
+        0.0,
+        0.79822916,
+        0.0,
+        0.6023539
+      ],
+      "motion": "static",
+      "path": null,
+      "path_ease": false,
+      "linear_velocity": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "angular_velocity": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "friction": 0.8,
+      "restitution": 0.02,
+      "density": 2200.0,
+      "linear_damping": 0.0,
+      "angular_damping": 0.0,
+      "gravity_scale": 1.0,
+      "lock_rotations": false,
+      "lock_translations": false,
+      "ccd": true,
+      "surface_velocity": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "zone": null,
+      "break_impulse": null,
+      "layers": 1,
+      "collides_with": 4294967295,
+      "sensor": false,
+      "color": [
+        0.16,
+        0.17,
+        0.19
+      ],
+      "texture": "asphalt",
+      "texture_scale": 0.65
+    },
+    {
+      "id": 104,
+      "shape": {
+        "type": "box",
+        "half": [
+          8.1,
+          0.08,
+          11.105151
+        ]
+      },
+      "position": [
+        -89.4365,
+        0.0,
+        10.403
+      ],
+      "rotation": [
+        0.0,
+        0.78973305,
+        0.0,
+        0.61345065
+      ],
+      "motion": "static",
+      "path": null,
+      "path_ease": false,
+      "linear_velocity": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "angular_velocity": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "friction": 0.8,
+      "restitution": 0.02,
+      "density": 2200.0,
+      "linear_damping": 0.0,
+      "angular_damping": 0.0,
+      "gravity_scale": 1.0,
+      "lock_rotations": false,
+      "lock_translations": false,
+      "ccd": true,
+      "surface_velocity": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "zone": null,
+      "break_impulse": null,
+      "layers": 1,
+      "collides_with": 4294967295,
+      "sensor": false,
+      "color": [
+        0.16,
+        0.17,
+        0.19
+      ],
+      "texture": "asphalt",
+      "texture_scale": 0.65
+    },
+    {
+      "id": 105,
+      "shape": {
+        "type": "box",
+        "half": [
+          8.1,
+          0.08,
+          11.099812
+        ]
+      },
+      "position": [
+        -71.8415,
+        0.0,
+        6.723
+      ],
+      "rotation": [
+        0.0,
+        0.76212424,
+        0.0,
+        0.64743084
+      ],
+      "motion": "static",
+      "path": null,
+      "path_ease": false,
+      "linear_velocity": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "angular_velocity": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "friction": 0.8,
+      "restitution": 0.02,
+      "density": 2200.0,
+      "linear_damping": 0.0,
+      "angular_damping": 0.0,
+      "gravity_scale": 1.0,
+      "lock_rotations": false,
+      "lock_translations": false,
+      "ccd": true,
+      "surface_velocity": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "zone": null,
+      "break_impulse": null,
+      "layers": 1,
+      "collides_with": 4294967295,
+      "sensor": false,
+      "color": [
+        0.16,
+        0.17,
+        0.19
+      ],
+      "texture": "asphalt",
+      "texture_scale": 0.65
+    },
+    {
+      "id": 106,
+      "shape": {
+        "type": "box",
+        "half": [
+          8.1,
+          0.08,
+          11.06654
+        ]
+      },
+      "position": [
+        -54.021,
+        0.0,
+        5.7965
+      ],
+      "rotation": [
+        0.0,
+        0.6859777,
+        0.0,
+        0.72762257
+      ],
+      "motion": "static",
+      "path": null,
+      "path_ease": false,
+      "linear_velocity": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "angular_velocity": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "friction": 0.8,
+      "restitution": 0.02,
+      "density": 2200.0,
+      "linear_damping": 0.0,
+      "angular_damping": 0.0,
+      "gravity_scale": 1.0,
+      "lock_rotations": false,
+      "lock_translations": false,
+      "ccd": true,
+      "surface_velocity": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "zone": null,
+      "break_impulse": null,
+      "layers": 1,
+      "collides_with": 4294967295,
+      "sensor": false,
+      "color": [
+        0.16,
+        0.17,
+        0.19
+      ],
+      "texture": "asphalt",
+      "texture_scale": 0.65
+    },
+    {
+      "id": 107,
+      "shape": {
+        "type": "box",
+        "half": [
+          8.1,
+          0.08,
+          11.091256
+        ]
+      },
+      "position": [
+        -36.603,
+        0.0,
+        9.3145
+      ],
+      "rotation": [
+        0.0,
+        0.5775712,
+        0.0,
+        0.8163403
+      ],
+      "motion": "static",
+      "path": null,
+      "path_ease": false,
+      "linear_velocity": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "angular_velocity": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "friction": 0.8,
+      "restitution": 0.02,
+      "density": 2200.0,
+      "linear_damping": 0.0,
+      "angular_damping": 0.0,
+      "gravity_scale": 1.0,
+      "lock_rotations": false,
+      "lock_translations": false,
+      "ccd": true,
+      "surface_velocity": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "zone": null,
+      "break_impulse": null,
+      "layers": 1,
+      "collides_with": 4294967295,
+      "sensor": false,
+      "color": [
+        0.16,
+        0.17,
+        0.19
+      ],
+      "texture": "asphalt",
+      "texture_scale": 0.65
+    },
+    {
+      "id": 108,
+      "shape": {
+        "type": "box",
+        "half": [
+          8.1,
+          0.08,
+          11.098005
+        ]
+      },
+      "position": [
+        -20.223,
+        0.0,
+        16.587
+      ],
+      "rotation": [
+        0.0,
+        0.5117613,
+        0.0,
+        0.8591277
+      ],
+      "motion": "static",
+      "path": null,
+      "path_ease": false,
+      "linear_velocity": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "angular_velocity": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "friction": 0.8,
+      "restitution": 0.02,
+      "density": 2200.0,
+      "linear_damping": 0.0,
+      "angular_damping": 0.0,
+      "gravity_scale": 1.0,
+      "lock_rotations": false,
+      "lock_translations": false,
+      "ccd": true,
+      "surface_velocity": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "zone": null,
+      "break_impulse": null,
+      "layers": 1,
+      "collides_with": 4294967295,
+      "sensor": false,
+      "color": [
+        0.16,
+        0.17,
+        0.19
+      ],
+      "texture": "asphalt",
+      "texture_scale": 0.65
+    },
+    {
+      "id": 109,
+      "shape": {
+        "type": "box",
+        "half": [
+          8.1,
+          0.08,
+          11.460526
+        ]
+      },
+      "position": [
+        -4.7935,
+        -7.450581e-9,
+        26.4295
+      ],
+      "rotation": [
+        0.0,
+        0.45032316,
+        0.0,
+        0.89286566
+      ],
+      "motion": "static",
+      "path": null,
+      "path_ease": false,
+      "linear_velocity": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "angular_velocity": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "friction": 0.8,
+      "restitution": 0.02,
+      "density": 2200.0,
+      "linear_damping": 0.0,
+      "angular_damping": 0.0,
+      "gravity_scale": 1.0,
+      "lock_rotations": false,
+      "lock_translations": false,
+      "ccd": true,
+      "surface_velocity": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "zone": null,
+      "break_impulse": null,
+      "layers": 1,
+      "collides_with": 4294967295,
+      "sensor": false,
+      "color": [
+        0.16,
+        0.17,
+        0.19
+      ],
+      "texture": "asphalt",
+      "texture_scale": 0.65
+    },
+    {
+      "id": 110,
+      "shape": {
+        "type": "box",
+        "half": [
+          8.1,
+          0.08,
+          11.105904
+        ]
+      },
+      "position": [
+        9.564,
+        0.0,
+        37.845
+      ],
+      "rotation": [
+        0.0,
+        0.41799363,
+        0.0,
+        0.90844995
+      ],
+      "motion": "static",
+      "path": null,
+      "path_ease": false,
+      "linear_velocity": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "angular_velocity": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "friction": 0.8,
+      "restitution": 0.02,
+      "density": 2200.0,
+      "linear_damping": 0.0,
+      "angular_damping": 0.0,
+      "gravity_scale": 1.0,
+      "lock_rotations": false,
+      "lock_translations": false,
+      "ccd": true,
+      "surface_velocity": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "zone": null,
+      "break_impulse": null,
+      "layers": 1,
+      "collides_with": 4294967295,
+      "sensor": false,
+      "color": [
+        0.16,
+        0.17,
+        0.19
+      ],
+      "texture": "asphalt",
+      "texture_scale": 0.65
+    },
+    {
+      "id": 111,
+      "shape": {
+        "type": "box",
+        "half": [
+          8.1,
+          0.08,
+          11.106015
+        ]
+      },
+      "position": [
+        23.191,
+        0.0,
+        49.605
+      ],
+      "rotation": [
+        0.0,
+        0.4146626,
+        0.0,
+        0.90997523
+      ],
+      "motion": "static",
+      "path": null,
+      "path_ease": false,
+      "linear_velocity": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "angular_velocity": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "friction": 0.8,
+      "restitution": 0.02,
+      "density": 2200.0,
+      "linear_damping": 0.0,
+      "angular_damping": 0.0,
+      "gravity_scale": 1.0,
+      "lock_rotations": false,
+      "lock_translations": false,
+      "ccd": true,
+      "surface_velocity": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "zone": null,
+      "break_impulse": null,
+      "layers": 1,
+      "collides_with": 4294967295,
+      "sensor": false,
+      "color": [
+        0.16,
+        0.17,
+        0.19
+      ],
+      "texture": "asphalt",
+      "texture_scale": 0.65
+    },
+    {
+      "id": 112,
+      "shape": {
+        "type": "box",
+        "half": [
+          8.1,
+          0.08,
+          11.1055765
+        ]
+      },
+      "position": [
+        36.815,
+        0.0,
+        61.367996
+      ],
+      "rotation": [
+        0.0,
+        0.41778016,
+        0.0,
+        0.9085482
+      ],
+      "motion": "static",
+      "path": null,
+      "path_ease": false,
+      "linear_velocity": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "angular_velocity": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "friction": 0.8,
+      "restitution": 0.02,
+      "density": 2200.0,
+      "linear_damping": 0.0,
+      "angular_damping": 0.0,
+      "gravity_scale": 1.0,
+      "lock_rotations": false,
+      "lock_translations": false,
+      "ccd": true,
+      "surface_velocity": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "zone": null,
+      "break_impulse": null,
+      "layers": 1,
+      "collides_with": 4294967295,
+      "sensor": false,
+      "color": [
+        0.16,
+        0.17,
+        0.19
+      ],
+      "texture": "asphalt",
+      "texture_scale": 0.65
+    },
+    {
+      "id": 113,
+      "shape": {
+        "type": "box",
+        "half": [
+          8.1,
+          0.08,
+          11.105134
+        ]
+      },
+      "position": [
+        50.7215,
+        -7.450581e-9,
+        72.787994
+      ],
+      "rotation": [
+        0.0,
+        0.43700147,
+        0.0,
+        0.89946085
+      ],
+      "motion": "static",
+      "path": null,
+      "path_ease": false,
+      "linear_velocity": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "angular_velocity": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "friction": 0.8,
+      "restitution": 0.02,
+      "density": 2200.0,
+      "linear_damping": 0.0,
+      "angular_damping": 0.0,
+      "gravity_scale": 1.0,
+      "lock_rotations": false,
+      "lock_translations": false,
+      "ccd": true,
+      "surface_velocity": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "zone": null,
+      "break_impulse": null,
+      "layers": 1,
+      "collides_with": 4294967295,
+      "sensor": false,
+      "color": [
+        0.16,
+        0.17,
+        0.19
+      ],
+      "texture": "asphalt",
+      "texture_scale": 0.65
+    },
+    {
+      "id": 114,
+      "shape": {
+        "type": "box",
+        "half": [
+          8.1,
+          0.08,
+          10.95707
+        ]
+      },
+      "position": [
+        65.829,
+        0.0,
+        82.0665
+      ],
+      "rotation": [
+        0.0,
+        0.5385663,
+        0.0,
+        0.8425831
+      ],
+      "motion": "static",
+      "path": null,
+      "path_ease": false,
+      "linear_velocity": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "angular_velocity": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "friction": 0.8,
+      "restitution": 0.02,
+      "density": 2200.0,
+      "linear_damping": 0.0,
+      "angular_damping": 0.0,
+      "gravity_scale": 1.0,
+      "lock_rotations": false,
+      "lock_translations": false,
+      "ccd": true,
+      "surface_velocity": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "zone": null,
+      "break_impulse": null,
+      "layers": 1,
+      "collides_with": 4294967295,
+      "sensor": false,
+      "color": [
+        0.16,
+        0.17,
+        0.19
+      ],
+      "texture": "asphalt",
+      "texture_scale": 0.65
+    },
+    {
+      "id": 115,
+      "shape": {
+        "type": "box",
+        "half": [
+          8.1,
+          0.08,
+          10.929872
+        ]
+      },
+      "position": [
+        81.4355,
+        -7.450581e-9,
+        81.255
+      ],
+      "rotation": [
+        0.0,
+        0.8698142,
+        0.0,
+        0.4933795
+      ],
+      "motion": "static",
+      "path": null,
+      "path_ease": false,
+      "linear_velocity": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "angular_velocity": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "friction": 0.8,
+      "restitution": 0.02,
+      "density": 2200.0,
+      "linear_damping": 0.0,
+      "angular_damping": 0.0,
+      "gravity_scale": 1.0,
+      "lock_rotations": false,
+      "lock_translations": false,
+      "ccd": true,
+      "surface_velocity": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "zone": null,
+      "break_impulse": null,
+      "layers": 1,
+      "collides_with": 4294967295,
+      "sensor": false,
+      "color": [
+        0.16,
+        0.17,
+        0.19
+      ],
+      "texture": "asphalt",
+      "texture_scale": 0.65
+    },
+    {
+      "id": 116,
+      "shape": {
+        "type": "box",
+        "half": [
+          8.1,
+          0.08,
+          10.569514
+        ]
+      },
+      "position": [
+        97.005005,
+        -7.450581e-9,
+        79.501
+      ],
+      "rotation": [
+        0.0,
+        0.5797586,
+        0.0,
+        0.81478834
+      ],
+      "motion": "static",
+      "path": null,
+      "path_ease": false,
+      "linear_velocity": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "angular_velocity": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "friction": 0.8,
+      "restitution": 0.02,
+      "density": 2200.0,
+      "linear_damping": 0.0,
+      "angular_damping": 0.0,
+      "gravity_scale": 1.0,
+      "lock_rotations": false,
+      "lock_translations": false,
+      "ccd": true,
+      "surface_velocity": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "zone": null,
+      "break_impulse": null,
+      "layers": 1,
+      "collides_with": 4294967295,
+      "sensor": false,
+      "color": [
+        0.16,
+        0.17,
+        0.19
+      ],
+      "texture": "asphalt",
+      "texture_scale": 0.65
+    },
+    {
+      "id": 117,
+      "shape": {
+        "type": "box",
+        "half": [
+          8.1,
+          0.08,
+          11.039783
+        ]
+      },
+      "position": [
+        112.7975,
+        0.0,
+        86.637
+      ],
+      "rotation": [
+        0.0,
+        0.5058364,
+        0.0,
+        0.8626294
+      ],
+      "motion": "static",
+      "path": null,
+      "path_ease": false,
+      "linear_velocity": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "angular_velocity": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "friction": 0.8,
+      "restitution": 0.02,
+      "density": 2200.0,
+      "linear_damping": 0.0,
+      "angular_damping": 0.0,
+      "gravity_scale": 1.0,
+      "lock_rotations": false,
+      "lock_translations": false,
+      "ccd": true,
+      "surface_velocity": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "zone": null,
+      "break_impulse": null,
+      "layers": 1,
+      "collides_with": 4294967295,
+      "sensor": false,
+      "color": [
+        0.16,
+        0.17,
+        0.19
+      ],
+      "texture": "asphalt",
+      "texture_scale": 0.65
+    },
+    {
+      "id": 118,
+      "shape": {
+        "type": "box",
+        "half": [
+          8.1,
+          0.08,
+          11.404973
+        ]
+      },
+      "position": [
+        129.812,
+        0.0,
+        92.223495
+      ],
+      "rotation": [
+        0.0,
+        0.6589078,
+        0.0,
+        0.75222373
+      ],
+      "motion": "static",
+      "path": null,
+      "path_ease": false,
+      "linear_velocity": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "angular_velocity": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "friction": 0.8,
+      "restitution": 0.02,
+      "density": 2200.0,
+      "linear_damping": 0.0,
+      "angular_damping": 0.0,
+      "gravity_scale": 1.0,
+      "lock_rotations": false,
+      "lock_translations": false,
+      "ccd": true,
+      "surface_velocity": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "zone": null,
+      "break_impulse": null,
+      "layers": 1,
+      "collides_with": 4294967295,
+      "sensor": false,
+      "color": [
+        0.16,
+        0.17,
+        0.19
+      ],
+      "texture": "asphalt",
+      "texture_scale": 0.65
+    },
+    {
+      "id": 119,
+      "shape": {
+        "type": "box",
+        "half": [
+          8.1,
+          0.08,
+          11.064768
+        ]
+      },
+      "position": [
+        147.748,
+        -7.450581e-9,
+        91.384995
+      ],
+      "rotation": [
+        0.0,
+        0.7843077,
+        0.0,
+        0.620372
+      ],
+      "motion": "static",
+      "path": null,
+      "path_ease": false,
+      "linear_velocity": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "angular_velocity": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "friction": 0.8,
+      "restitution": 0.02,
+      "density": 2200.0,
+      "linear_damping": 0.0,
+      "angular_damping": 0.0,
+      "gravity_scale": 1.0,
+      "lock_rotations": false,
+      "lock_translations": false,
+      "ccd": true,
+      "surface_velocity": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "zone": null,
+      "break_impulse": null,
+      "layers": 1,
+      "collides_with": 4294967295,
+      "sensor": false,
+      "color": [
+        0.16,
+        0.17,
+        0.19
+      ],
+      "texture": "asphalt",
+      "texture_scale": 0.65
+    },
+    {
+      "id": 120,
+      "shape": {
+        "type": "box",
+        "half": [
+          8.1,
+          0.08,
+          11.085372
+        ]
+      },
+      "position": [
+        164.2335,
+        0.0,
+        84.817
+      ],
+      "rotation": [
+        0.0,
+        0.86651766,
+        0.0,
+        0.4991465
+      ],
+      "motion": "static",
+      "path": null,
+      "path_ease": false,
+      "linear_velocity": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "angular_velocity": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "friction": 0.8,
+      "restitution": 0.02,
+      "density": 2200.0,
+      "linear_damping": 0.0,
+      "angular_damping": 0.0,
+      "gravity_scale": 1.0,
+      "lock_rotations": false,
+      "lock_translations": false,
+      "ccd": true,
+      "surface_velocity": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "zone": null,
+      "break_impulse": null,
+      "layers": 1,
+      "collides_with": 4294967295,
+      "sensor": false,
+      "color": [
+        0.16,
+        0.17,
+        0.19
+      ],
+      "texture": "asphalt",
+      "texture_scale": 0.65
+    },
+    {
+      "id": 121,
+      "shape": {
+        "type": "box",
+        "half": [
+          8.1,
+          0.08,
+          11.096957
+        ]
+      },
+      "position": [
+        178.791,
+        7.450581e-9,
+        74.4185
+      ],
+      "rotation": [
+        0.0,
+        0.90980536,
+        0.0,
+        0.41503516
+      ],
+      "motion": "static",
+      "path": null,
+      "path_ease": false,
+      "linear_velocity": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "angular_velocity": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "friction": 0.8,
+      "restitution": 0.02,
+      "density": 2200.0,
+      "linear_damping": 0.0,
+      "angular_damping": 0.0,
+      "gravity_scale": 1.0,
+      "lock_rotations": false,
+      "lock_translations": false,
+      "ccd": true,
+      "surface_velocity": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "zone": null,
+      "break_impulse": null,
+      "layers": 1,
+      "collides_with": 4294967295,
+      "sensor": false,
+      "color": [
+        0.16,
+        0.17,
+        0.19
+      ],
+      "texture": "asphalt",
+      "texture_scale": 0.65
+    },
+    {
+      "id": 122,
+      "shape": {
+        "type": "box",
+        "half": [
+          8.1,
+          0.08,
+          11.104136
+        ]
+      },
+      "position": [
+        191.70999,
+        0.0,
+        61.937
+      ],
+      "rotation": [
+        0.0,
+        0.930632,
+        0.0,
+        0.36595646
+      ],
+      "motion": "static",
+      "path": null,
+      "path_ease": false,
+      "linear_velocity": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "angular_velocity": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "friction": 0.8,
+      "restitution": 0.02,
+      "density": 2200.0,
+      "linear_damping": 0.0,
+      "angular_damping": 0.0,
+      "gravity_scale": 1.0,
+      "lock_rotations": false,
+      "lock_translations": false,
+      "ccd": true,
+      "surface_velocity": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "zone": null,
+      "break_impulse": null,
+      "layers": 1,
+      "collides_with": 4294967295,
+      "sensor": false,
+      "color": [
+        0.16,
+        0.17,
+        0.19
+      ],
+      "texture": "asphalt",
+      "texture_scale": 0.65
+    },
+    {
+      "id": 123,
+      "shape": {
+        "type": "box",
+        "half": [
+          8.1,
+          0.08,
+          11.105423
+        ]
+      },
+      "position": [
+        203.6195,
+        0.0,
+        48.4515
+      ],
+      "rotation": [
+        0.0,
+        0.93979734,
+        0.0,
+        0.34173235
+      ],
+      "motion": "static",
+      "path": null,
+      "path_ease": false,
+      "linear_velocity": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "angular_velocity": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "friction": 0.8,
+      "restitution": 0.02,
+      "density": 2200.0,
+      "linear_damping": 0.0,
+      "angular_damping": 0.0,
+      "gravity_scale": 1.0,
+      "lock_rotations": false,
+      "lock_translations": false,
+      "ccd": true,
+      "surface_velocity": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "zone": null,
+      "break_impulse": null,
+      "layers": 1,
+      "collides_with": 4294967295,
+      "sensor": false,
+      "color": [
+        0.16,
+        0.17,
+        0.19
+      ],
+      "texture": "asphalt",
+      "texture_scale": 0.65
+    },
+    {
+      "id": 124,
+      "shape": {
+        "type": "box",
+        "half": [
+          8.1,
+          0.08,
+          11.106192
+        ]
+      },
+      "position": [
+        215.04599,
+        0.0,
+        34.545
+      ],
+      "rotation": [
+        0.0,
+        0.9430698,
+        0.0,
+        0.33259496
+      ],
+      "motion": "static",
+      "path": null,
+      "path_ease": false,
+      "linear_velocity": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "angular_velocity": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "friction": 0.8,
+      "restitution": 0.02,
+      "density": 2200.0,
+      "linear_damping": 0.0,
+      "angular_damping": 0.0,
+      "gravity_scale": 1.0,
+      "lock_rotations": false,
+      "lock_translations": false,
+      "ccd": true,
+      "surface_velocity": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "zone": null,
+      "break_impulse": null,
+      "layers": 1,
+      "collides_with": 4294967295,
+      "sensor": false,
+      "color": [
+        0.16,
+        0.17,
+        0.19
+      ],
+      "texture": "asphalt",
+      "texture_scale": 0.65
+    },
+    {
+      "id": 125,
+      "shape": {
+        "type": "box",
+        "half": [
+          8.1,
+          0.08,
+          11.105809
+        ]
+      },
+      "position": [
+        226.288,
+        7.450581e-9,
+        20.4875
+      ],
+      "rotation": [
+        0.0,
+        0.9442413,
+        0.0,
+        0.32925436
+      ],
+      "motion": "static",
+      "path": null,
+      "path_ease": false,
+      "linear_velocity": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "angular_velocity": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "friction": 0.8,
+      "restitution": 0.02,
+      "density": 2200.0,
+      "linear_damping": 0.0,
+      "angular_damping": 0.0,
+      "gravity_scale": 1.0,
+      "lock_rotations": false,
+      "lock_translations": false,
+      "ccd": true,
+      "surface_velocity": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "zone": null,
+      "break_impulse": null,
+      "layers": 1,
+      "collides_with": 4294967295,
+      "sensor": false,
+      "color": [
+        0.16,
+        0.17,
+        0.19
+      ],
+      "texture": "asphalt",
+      "texture_scale": 0.65
+    },
+    {
+      "id": 126,
+      "shape": {
+        "type": "box",
+        "half": [
+          8.1,
+          0.08,
+          11.453588
+        ]
+      },
+      "position": [
+        237.66699,
+        7.450581e-9,
+        6.0950003
+      ],
+      "rotation": [
+        0.0,
+        0.9448961,
+        0.0,
+        0.3273704
+      ],
+      "motion": "static",
+      "path": null,
+      "path_ease": false,
+      "linear_velocity": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "angular_velocity": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "friction": 0.8,
+      "restitution": 0.02,
+      "density": 2200.0,
+      "linear_damping": 0.0,
+      "angular_damping": 0.0,
+      "gravity_scale": 1.0,
+      "lock_rotations": false,
+      "lock_translations": false,
+      "ccd": true,
+      "surface_velocity": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "zone": null,
+      "break_impulse": null,
+      "layers": 1,
+      "collides_with": 4294967295,
+      "sensor": false,
+      "color": [
+        0.16,
+        0.17,
+        0.19
+      ],
+      "texture": "asphalt",
+      "texture_scale": 0.65
+    }
+  ],
+  "actors": [],
+  "joints": [],
+  "vehicles": [
+    {
+      "id": 1,
+      "chassis_entity": 6,
+      "drive_type": "awd",
+      "wheels": [
+        {
+          "offset": [
+            -0.88,
+            -0.1,
+            1.34
+          ],
+          "radius": 0.36,
+          "width": 0.26,
+          "suspension_rest": 0.44,
+          "suspension_travel": 0.3,
+          "spring_stiffness": 25000.0,
+          "damping_compression": 2900.0,
+          "damping_rebound": 4100.0,
+          "max_suspension_force": 28000.0,
+          "steerable": true,
+          "driven": true,
+          "handbrake": false,
+          "brake_bias": 0.65,
+          "grip_scale": 1.0,
+          "anti_roll_pair": 1
+        },
+        {
+          "offset": [
+            0.88,
+            -0.1,
+            1.34
+          ],
+          "radius": 0.36,
+          "width": 0.26,
+          "suspension_rest": 0.44,
+          "suspension_travel": 0.3,
+          "spring_stiffness": 25000.0,
+          "damping_compression": 2900.0,
+          "damping_rebound": 4100.0,
+          "max_suspension_force": 28000.0,
+          "steerable": true,
+          "driven": true,
+          "handbrake": false,
+          "brake_bias": 0.65,
+          "grip_scale": 1.0,
+          "anti_roll_pair": 0
+        },
+        {
+          "offset": [
+            -0.88,
+            -0.1,
+            -1.34
+          ],
+          "radius": 0.36,
+          "width": 0.26,
+          "suspension_rest": 0.44,
+          "suspension_travel": 0.3,
+          "spring_stiffness": 24000.0,
+          "damping_compression": 2900.0,
+          "damping_rebound": 4100.0,
+          "max_suspension_force": 28000.0,
+          "steerable": false,
+          "driven": true,
+          "handbrake": true,
+          "brake_bias": 0.35,
+          "grip_scale": 1.05,
+          "anti_roll_pair": 3
+        },
+        {
+          "offset": [
+            0.88,
+            -0.1,
+            -1.34
+          ],
+          "radius": 0.36,
+          "width": 0.26,
+          "suspension_rest": 0.44,
+          "suspension_travel": 0.3,
+          "spring_stiffness": 24000.0,
+          "damping_compression": 2900.0,
+          "damping_rebound": 4100.0,
+          "max_suspension_force": 28000.0,
+          "steerable": false,
+          "driven": true,
+          "handbrake": true,
+          "brake_bias": 0.35,
+          "grip_scale": 1.05,
+          "anti_roll_pair": 2
+        }
+      ],
+      "max_steer_angle": 0.62,
+      "steer_speed": 3.8,
+      "high_speed_steer_factor": 0.42,
+      "steer_speed_ref": 22.0,
+      "ackermann": 0.7,
+      "countersteer_assist": 0.3,
+      "tire_grip": 1.24,
+      "pacejka_b": 9.2,
+      "pacejka_c": 1.8,
+      "pacejka_e": 0.94,
+      "load_sensitivity": 0.1,
+      "rolling_resistance": 0.018,
+      "roll_influence": 0.38,
+      "anti_roll_stiffness": 9500.0,
+      "max_engine_torque": 430.0,
+      "idle_rpm": 1000.0,
+      "peak_torque_rpm": 4400.0,
+      "redline_rpm": 7200.0,
+      "gear_ratios": [
+        3.6,
+        2.35,
+        1.65,
+        1.22,
+        0.94,
+        0.76
+      ],
+      "reverse_ratio": 3.3,
+      "final_drive": 4.1,
+      "auto_transmission": true,
+      "shift_up_rpm": 6600.0,
+      "shift_down_rpm": 2500.0,
+      "max_brake_torque": 4400.0,
+      "handbrake_torque": 3000.0,
+      "abs_enabled": true,
+      "tcs_enabled": true,
+      "lsd_locking": 0.55,
+      "drag_coefficient": 0.42,
+      "downforce_coefficient": 0.22,
+      "seat_offset": [
+        -0.36,
+        0.68,
+        -0.05
+      ],
+      "exit_offset": [
+        -1.8,
+        0.05,
+        0.0
+      ],
+      "wheel_color": [
+        0.13,
+        0.13,
+        0.14
+      ]
+    }
+  ]
+}
