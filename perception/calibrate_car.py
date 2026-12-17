@@ -103,9 +103,20 @@ def calibrate_camera_from_points(
     }
 
 
-def cmd_camera(args: argparse.Namespace) -> None:
-    cap = cv2.VideoCapture(args.source)
+def _open_capture(source: str) -> cv2.VideoCapture:
+    if str(source).startswith("rtsp://"):
+        os.environ["OPENCV_FFMPEG_CAPTURE_OPTIONS"] = (
+            "rtsp_transport;tcp|fflags;nobuffer|flags;low_delay|max_delay;0|probesize;32768|analyzeduration;0"
+        )
+        cap = cv2.VideoCapture(source, cv2.CAP_FFMPEG, [cv2.CAP_PROP_N_THREADS, 1])
+    else:
+        cap = cv2.VideoCapture(source)
     cap.set(cv2.CAP_PROP_BUFFERSIZE, 1)
+    return cap
+
+
+def cmd_camera(args: argparse.Namespace) -> None:
+    cap = _open_capture(args.source)
     if not cap.isOpened():
         raise SystemExit(f"Cannot open video source: {args.source}")
 
@@ -183,8 +194,7 @@ def cmd_camera(args: argparse.Namespace) -> None:
 # ========================== 2. LATENCY MEASUREMENT ===========================
 def cmd_latency(args: argparse.Namespace) -> None:
     """Measure end-to-end RTSP latency by flashing a screen window in front of the car camera."""
-    cap = cv2.VideoCapture(args.source)
-    cap.set(cv2.CAP_PROP_BUFFERSIZE, 1)
+    cap = _open_capture(args.source)
     if not cap.isOpened():
         raise SystemExit(f"Cannot open video source: {args.source}")
 
@@ -331,7 +341,7 @@ def cmd_drive(args: argparse.Namespace) -> None:
         stop_car(sock, ip, port)
 
         v_mps = args.distance_m / max(dt, 0.05)
-        eff_units = max(1.0, (test_thr - 128.0) - 0.5 * deadzone)
+        eff_units = max(1.0, (test_thr - 128.0) - deadzone)
         mps_per_unit = v_mps / eff_units
         results["mps_per_throttle_unit"] = round(float(mps_per_unit), 5)
         print(f"-> {args.distance_m:.2f} m in {dt:.2f} s = {v_mps:.2f} m/s -> mps_per_throttle_unit = {mps_per_unit:.5f}\n")

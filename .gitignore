@@ -15,3 +15,6 @@ perception/outputs/
 # OS
 .DS_Store
 Thumbs.db
+
+# Neural-network experiments (local only)
+autonome/

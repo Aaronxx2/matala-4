@@ -2,7 +2,7 @@
 
 Uses Froude scaling (length * S, time * sqrt(S), velocity * sqrt(S), acceleration 1:1)
 so 1G gravity, tire grip, suspension load transfer and collisions stay physically
-consistent between the 1:36 RC car and the full-scale vehicle model in `fps-physics`.
+consistent between the 1:67.5 RC car (7.0 x 3.0 cm, 4.0 cm wheelbase) and the full-scale vehicle model in `fps-physics`.
 """
 from __future__ import annotations
 
@@ -23,13 +23,14 @@ DEFAULT_ENGINE_DIR = Path(
 )
 
 ENGINE_DT = 1.0 / 120.0
-LENGTH_SCALE = 36.0               # 0.075 m RC wheelbase -> 2.70 m full-scale wheelbase
+LENGTH_SCALE = 2.70 / WHEELBASE_M     # 0.040 m measured RC wheelbase -> 2.70 m full-scale wheelbase (1:67.5)
 TIME_SCALE = math.sqrt(LENGTH_SCALE)  # Froude similarity: preserves 1G accelerations & friction
 MAX_ROAD_WAYPOINTS = 120          # fps-physics MapElement::Road limit is 128
 
-# Nominal RC ESC & actuator constants (in RC units, matching simulator.py)
-RC_SPEED_PER_UNIT = 0.03          # m/s per throttle byte unit (0x8A -> +0.30 m/s)
-RC_TAU_SPEED = 0.30               # s, first-order motor/ESC lag in RC time
+# Nominal RC ESC & actuator constants (measured on real car: 0.01985 m/s per unit above 15.8 deadzone)
+RC_SPEED_PER_UNIT = 0.020         # m/s per effective throttle unit above deadzone
+RC_TAU_SPEED = 0.25               # s, first-order motor/ESC lag in RC time
+PHYS_MAX_STEER_DEG = 27.5         # physical steering stop (>= measured right lock 27.3 deg)
 
 
 def resolve_engine_dir(engine_dir: str | Path | None = None) -> Path:
@@ -40,17 +41,20 @@ def resolve_engine_dir(engine_dir: str | Path | None = None) -> Path:
         return Path(env)
     here = Path(__file__).resolve().parent
     for local in (here / "fps-physics", here.parent / "fps-physics"):
-        if (local / "bin" / "agent.exe").is_file() or (local / "target" / "release" / "agent.exe").is_file():
-            return local
+        for exe in ("agent.exe", "agent"):                       # Windows, ou Linux (ex. Google Colab)
+            if (local / "bin" / exe).is_file() or (local / "target" / "release" / exe).is_file():
+                return local
     return DEFAULT_ENGINE_DIR
 
 
 def resolve_binary(name: str, engine_dir: str | Path | None = None) -> Path:
     root = resolve_engine_dir(engine_dir)
-    for rel in (Path("bin") / name, Path("target") / "release" / name):
-        cand = root / rel
-        if cand.is_file():
-            return cand
+    names = (name, name[:-4]) if name.endswith(".exe") else (name,)       # sous Linux : sans .exe
+    for n in names:
+        for rel in (Path("bin") / n, Path("target") / "release" / n):
+            cand = root / rel
+            if cand.is_file():
+                return cand
     raise FileNotFoundError(
         f"Cannot find {name} under {root} (checked bin/ and target/release/). "
         f"Set FPS_PHYSICS_DIR or pass engine_dir explicitly."
@@ -150,7 +154,7 @@ def build_world_blueprint(
     elements: list[dict[str, Any]] = [
         {
             "type": "car",
-            "label": "RC Car (1:36 Froude)",
+            "label": "RC Car (1:67.5 Froude)",
             "preset": "rally_awd",
             "position": [round(car_x, 3), car_y, round(car_z, 3)],
             "yaw_deg": car_yaw_deg,
@@ -296,8 +300,8 @@ def make_rc_vehicle_spec(vehicle_id: int, chassis_entity: int) -> dict[str, Any]
             wheel(-half_track, -half_wb, False, 0.40, 3),
             wheel(half_track, -half_wb, False, 0.40, 2),
         ],
-        "max_steer_angle": math.radians(MAX_STEER_DEG),
-        "steer_speed": 1.6,
+        "max_steer_angle": math.radians(PHYS_MAX_STEER_DEG),
+        "steer_speed": 1.15,              # 1.15 * TIME_SCALE(8.216) ~= 9.45 rad/s in RC time
         "high_speed_steer_factor": 1.0,
         "steer_speed_ref": 24.0,
         "ackermann": 0.85,
@@ -343,7 +347,7 @@ def _esc_pedals(
     Respects `vehicles.rs` auto-reverse shift gates (+0.45 m/s into reverse, -0.35 m/s
     back to 1st) so stopping never accidentally triggers reverse and vice versa.
     """
-    tau_eng = RC_TAU_SPEED * TIME_SCALE  # 1.80 s engine time <-> 0.30 s RC time
+    tau_eng = RC_TAU_SPEED * TIME_SCALE  # ~2.05 s engine time <-> 0.25 s RC time
     drive_gain = 0.27                    # throttle per m/s^2 desired acceleration
     brake_gain = 0.18                    # brake per m/s^2 desired deceleration
     # Compensate vehicles.rs's 0.01 throttle deadband + aerodynamic drag.
@@ -598,7 +602,9 @@ class FpsPhysicsWorld:
         target_v_rc = (float(throttle_byte) - 128.0) * RC_SPEED_PER_UNIT
         target_v_eng = target_v_rc * TIME_SCALE
         # steer_byte < 128 = left -> negative engine steer; > 128 = right -> positive engine steer.
-        steer_cmd = float(np.clip((float(steer_byte) - 128.0) / 64.0, -1.0, 1.0))
+        # 128 +/- 64 maps to +/- MAX_STEER_DEG (24.55 deg); higher effective deltas reach PHYS_MAX_STEER_DEG (27.5 deg).
+        desired_deg = (float(steer_byte) - 128.0) / 64.0 * MAX_STEER_DEG
+        steer_cmd = float(np.clip(desired_deg / PHYS_MAX_STEER_DEG, -1.0, 1.0))
 
         self._tick_accum += (self.dt_rc * TIME_SCALE) / ENGINE_DT
         total_ticks = max(1, int(round(self._tick_accum)))

@@ -2,7 +2,7 @@
 ## Ex4 — The Amazing Race: Real-Time Autonomous Control of a Mini FPV RC Car
 
 ## 1. Purpose & Scope
-This document specifies the requirements for an end-to-end, camera-only autonomous driving framework for a budget WiFi FPV mini RC car (1:36 scale, ~7.5 cm wheelbase, single roof-mounted RTSP camera, 16-byte UDP control protocol).
+This document specifies the requirements for an end-to-end, camera-only autonomous driving framework for a budget WiFi FPV mini RC car (1:67.5 Froude scale, `7.0 x 3.0 cm` chassis, `4.0 cm` wheelbase, single roof-mounted RTSP camera at `3.3 cm` height / `2.0 cm` behind front bumper, 16-byte UDP control protocol).
 
 **Primary objective:** Given only the live monocular FPV video stream, compute and execute real-time steering and speed commands so the car completes **at least one full lap in under 60 seconds** without leaving the lane, and maximizes total laps within 1 minute — with **zero human in the loop** during autonomous runs.
 
@@ -54,7 +54,7 @@ This document specifies the requirements for an end-to-end, camera-only autonomo
 | ID | Category | Target |
 |---|---|---|
 | **NFR-1** | **Real-Time Performance** | Perception + planning compute time must stay below `40 ms/frame` (`>= 25 FPS`) on a standard laptop CPU so the control loop runs in real time without GPU. |
-| **NFR-2** | **Latency & Miscalibration Robustness** | Must stay on track under `200 +/- 80 ms` variable RTSP latency and tolerate calibration errors (non-oracle test: wrong fisheye `0.35` vs `0.45` and wrong latency `140 ms` vs `200 ms`). |
+| **NFR-2** | **Latency & Miscalibration Robustness** | Must stay on track under calibrated `130 +/- 25 ms` (and up to `200 +/- 80 ms`) variable RTSP latency and tolerate calibration errors (non-oracle test: wrong fisheye `0.35` vs `0.50` and wrong latency estimate). |
 | **NFR-3** | **Safety (Physical Car)** | `drive_auto.py` must start in safe MANUAL standby, support instant single-key emergency stop (`SPACE` / `X`), auto-stop via watchdog if RTSP stalls `> 0.6 s`, and send 10 stop-and-center packets on exit. |
 | **NFR-4** | **Simplicity & Portability (KISS)** | Pure Python 3.10+ with only 2 pip dependencies (`opencv-python`, `numpy`); single-command runs and self-contained documentation. |
 | **NFR-5** | **Reproducibility & Traceability** | Deterministic RNG seeds in simulation, automated unit + integration regression tests (`test_regression.py`), and timestamped output artifacts. |
@@ -64,8 +64,8 @@ This document specifies the requirements for an end-to-end, camera-only autonomo
 ## 5. External Interfaces
 - **Video Input:** Any OpenCV-readable `.mp4` file or live `rtsp://<car_ip>/live/ch00_1` stream (resized internally to `960x540`).
 - **UDP Control Output:** Fixed 16-byte packet (`ca 47 d5 00 00 00 00 00 66 <steer> <throttle> 80 00 00 <xor_cs> 99`) sent to `<car_ip>:23458` at 20 Hz.
-  - `steer`: `0x40` (`0%`, full left) .. `0x80` (`50%`, straight) .. `0xC0` (`100%`, full right).
-  - `throttle`: `0x80` (`0%`, stop), `> 0x80` forward.
+  - `steer`: `0x40` (`0%`, full left) .. `0x80` (`50%`, straight) .. `0xC0` (`100%`, full right) nominal span (`+/-64`; physical car accepts up to `+/-74`, `L=21.8° / R=27.3°`).
+  - `throttle`: `0x80` (`0%`, stop), `> 0x80` forward (measured deadzone `15` bytes, gain `0.020 m/s` per unit above deadzone).
   - `xor_cs = packet[9] ^ packet[10] ^ packet[11]`.
 - **Calibration File (`calib.json`):** JSON storing `camera_matrix`, `dist_coeffs`, `fisheye_model`, `latency_ms`, `latency_jitter_ms`, `steer_trim_deg`, `throttle_deadzone`, and `mps_per_throttle_unit`.
 - **Race Telemetry CSV:** UTF-8 CSV with header `time,frame,wheel,speed` (`time` in seconds, 0-indexed `frame`, `wheel` in `0..100`, `speed` in `0..100`).
