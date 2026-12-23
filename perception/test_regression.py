@@ -18,7 +18,17 @@ import unittest
 import cv2
 import numpy as np
 
-from autopilot import CANDIDATES_DEG, Autopilot, commands_to_percent, free_length, free_lengths_all
+from autopilot import (
+    CANDIDATES_DEG,
+    REVERSE_KNOWN_S,
+    THR_BACK,
+    Autopilot,
+    commands_to_percent,
+    free_length,
+    free_lengths_all,
+    scurve_points,
+    steer_to_car,
+)
 from calibrate_car import build_packet, calibrate_camera_from_points, load_calib, save_calib
 from drive_auto import compute_watchdog_command
 from perception import (
@@ -152,6 +162,40 @@ class TestPerceptionUnit(unittest.TestCase):
         self.assertAlmostEqual(x_l, 0.0, places=5)
         self.assertAlmostEqual(th_r, 0.0, places=5)
 
+    def test_scurve_and_obstacle_memory_blind_spot(self):
+        # Symmetric S-curve shifts laterally and ends parallel to forward axis (constant lateral offset).
+        xr, z = scurve_points(24.0, math.radians(45.0))
+        self.assertLess(xr[-1], -0.05)  # left turn (>0) shifts to negative x_right
+        self.assertAlmostEqual(float(xr[-1]), float(xr[-2]), places=4)
+        self.assertGreater(float(z[-1] - z[-2]), 0.025)
+
+        # Persistent obstacle memory: narrow centered notch is memorized & propagated, edge notch & stain ignored.
+        pilot = Autopilot(fps=25.0, latency_ms=0.0)
+        b_open = np.full(W, CY + 40.0, dtype=np.float32)
+        b_pole = b_open.copy()
+        b_pole[460:500] = CY + 120.0  # narrow obstacle notch near center (~0.18 m ahead)
+        b_pole[:40] = CY + 140.0      # image-edge dip (must be ignored as road edge)
+        st = VehicleState(speed=0.5, steer_deg=0.0)
+        # Confirmed after 2 frames with no floor behind the notch
+        seen_empty = np.zeros((H, W), np.uint8)
+        pilot._predict_pose(st)
+        pilot._update_obstacles(b_pole, seen_empty, dropped=False)
+        pilot._update_obstacles(b_pole, seen_empty, dropped=False)
+        self.assertEqual(len(pilot._obs_mem), 1)
+        self.assertGreaterEqual(pilot._obs_mem[0][4], 2.0)
+        # Once the pole leaves the camera FOV, memory keeps it and propagates it closer along -z.
+        z_before = pilot._obs_mem[0][1]
+        pilot._update_obstacles(b_open, seen_empty, dropped=False)
+        self.assertEqual(len(pilot._obs_mem), 1)
+        self.assertLess(pilot._obs_mem[0][1], z_before)
+
+        # Flat floor stain (floor visible right behind notch) must NOT be memorized as an obstacle.
+        pilot_stain = Autopilot(fps=25.0, latency_ms=0.0)
+        seen_all = np.full((H, W), 255, np.uint8)
+        pilot_stain._predict_pose(st)
+        pilot_stain._update_obstacles(b_pole, seen_all, dropped=False)
+        self.assertEqual(len(pilot_stain._obs_mem), 0)
+
     def test_timestamped_path(self):
         with tempfile.TemporaryDirectory() as tmp:
             p = os.path.join(tmp, "sub", "auto_monaco.mp4")
@@ -192,6 +236,135 @@ class TestPerceptionUnit(unittest.TestCase):
         s_bad, t_bad, trip_bad = compute_watchdog_command(0.8, True, 140, 150)
         self.assertTrue(trip_bad)
         self.assertEqual((s_bad, t_bad), (128, 128))
+
+    def test_reverse_is_short_cancellable_exits_early_and_presteers(self):
+        # 1) Early forward turn: when straight ahead is short (0.21 m) and left is open (0.60 m),
+        #    the planner must turn forward instead of driving straight into the edge.
+        pilot = Autopilot(fps=25.0, stop_m=0.10, latency_ms=0.0)
+        u = np.arange(W, dtype=np.float32)
+        depth = np.interp(u, [0, W * 0.35, W * 0.55, W - 1], [0.65, 0.50, 0.21, 0.14])
+        b_turn = np.clip(CY + F_PX * 0.033 / depth, CY + 1.0, float(H)).astype(np.float32)
+        mask_ok = np.zeros((H, W), np.uint8)
+        mask_ok[int(CY) + 40 :, :] = 255
+        st = VehicleState(speed=0.15, steer_deg=0.0)
+        s_byte, t_byte = pilot.decide(mask_ok, b_turn, st)
+        self.assertGreater(t_byte, 128)
+        self.assertLess(s_byte, 120, "should steer left early instead of driving straight into the close edge")
+
+        # 2) Single reverse pulse is strictly short (<= 0.40 s = 10 frames) and settles before retrying.
+        pilot_blk = Autopilot(fps=25.0, stop_m=0.10, latency_ms=0.0)
+        b_wall = np.full(W, H - 5.0, np.float32)
+        mask_empty = np.zeros((H, W), np.uint8)
+        run = max_run = 0
+        for _ in range(50):
+            _, thr = pilot_blk.decide(mask_empty, b_wall, VehicleState(speed=0.0, steer_deg=0.0))
+            if thr < 128:
+                run += 1
+                max_run = max(max_run, run)
+            else:
+                run = 0
+        self.assertGreater(max_run, 0)
+        self.assertLessEqual(max_run, 10, f"single blind reverse pulse too long ({max_run} frames)")
+
+        # 3) Turned reverse exits early as soon as space opens up and flips steering toward escape side.
+        pilot_exit = Autopilot(fps=25.0, stop_m=0.10, latency_ms=0.0)
+        pilot_exit.request_reverse(24.0, duration_s=0.40)  # full left in reverse -> swings nose right
+        b_open = np.full(W, CY + 40.0, np.float32)
+        rev_count = 0
+        for _ in range(10):
+            _, thr = pilot_exit.decide(mask_ok, b_open, VehicleState(speed=-0.1, steer_deg=24.0))
+            if thr < 128:
+                rev_count += 1
+            else:
+                break
+        self.assertLess(rev_count, 8, f"turned reverse should exit early when space is open ({rev_count} frames)")
+        self.assertLess(pilot_exit.delta, 0.0, "post-reverse steering must flip to the opened escape side")
+
+        # 4) If the path clears during ESC brake pause, cancel reverse instead of backing blindly.
+        pilot_cancel = Autopilot(fps=25.0, stop_m=0.10, latency_ms=0.0)
+        pilot_cancel._last_thr = 150
+        pilot_cancel.request_reverse(24.0, duration_s=0.35)
+        self.assertGreater(pilot_cancel.esc_pause_left, 0)
+        _, thr_c = pilot_cancel.decide(mask_ok, b_open, VehicleState(speed=0.1, steer_deg=0.0))
+        self.assertGreater(thr_c, 128, "should cancel reverse and drive forward when way clears during ESC pause")
+
+
+class TestRealRecordingsUnit(unittest.TestCase):
+    """Faults found by replaying the recordings of the real car (plain dark mat on a lighter desk)."""
+
+    @staticmethod
+    def _scene(floor_l: float, gain: float = 1.0) -> np.ndarray:
+        img = np.full((H, W, 3), 150, np.uint8)
+        img[int(CY):] = floor_l
+        return np.clip(img * gain, 0, 255).astype(np.uint8)
+
+    def test_floor_model_does_not_adopt_another_surface(self):
+        floor = FloorDetector()
+        for _ in range(10):
+            mask, _ = floor(self._scene(36))
+        self.assertGreater((mask > 0).mean(), 0.3)
+        for _ in range(FloorDetector.RELEARN_FRAMES - 5):            # the nose is over the lighter desk
+            mask, _ = floor(self._scene(84))
+        self.assertLess((mask > 0).mean(), 0.02, "the desk around the mat must not become floor")
+        mask, _ = floor(self._scene(36))
+        self.assertGreater((mask > 0).mean(), 0.3, "the mat must still be known afterwards")
+        for _ in range(FloorDetector.RELEARN_FRAMES + 10):           # carried elsewhere: learn again in the end
+            mask, _ = floor(self._scene(84))
+        self.assertGreater((mask > 0).mean(), 0.3)
+
+    def test_floor_model_follows_an_exposure_jump(self):
+        floor = FloorDetector()
+        for _ in range(10):
+            floor(self._scene(100))
+        mask, _ = floor(self._scene(100, gain=0.55))                 # whole image darker at once
+        self.assertGreater((mask > 0).mean(), 0.3)
+
+    def test_floor_frozen_by_the_codec_is_not_speed_zero(self):
+        rng = np.random.default_rng(0)
+        grain = cv2.GaussianBlur(rng.integers(20, 70, (H, W, 3), np.uint8), (5, 5), 0)
+        wall = cv2.resize(rng.integers(0, 255, (24, 60, 3), np.uint8), (W + 200, H), interpolation=cv2.INTER_NEAREST)
+        mask = np.zeros((H, W), np.uint8)
+        mask[int(CY) + 20:] = 255
+        motion = MotionEstimator()
+        for i in range(3):                                           # background slides, floor grain stays put
+            img = wall[:, 6 * i: 6 * i + W].copy()
+            img[int(CY) + 20:] = grain[int(CY) + 20:]
+            a, _, _, _ = motion(img, mask)
+        self.assertIsNone(a)
+        self.assertTrue(motion.frozen)
+
+    def test_unknown_speed_is_not_stuck_and_observer_uses_the_commands(self):
+        pilot = Autopilot(fps=25.0, stop_m=0.10, latency_ms=120.0)
+        mask = np.zeros((H, W), np.uint8)
+        mask[int(CY) + 40:] = 255
+        b_open = np.full(W, CY + 25.0, np.float32)
+        for _ in range(75):
+            st = VehicleState(speed=0.0, steer_deg=0.0, v_meas=None, w_meas=0.0, measured=True)
+            _, thr = pilot.decide(mask, b_open, st)
+            self.assertGreater(thr, 128, "moving with an unknown speed must not trigger a reverse")
+        self.assertGreater(pilot._pred_vel[0], 0.5 * pilot.v_target)
+
+    def test_reverse_is_longer_only_over_ground_just_driven_on(self):
+        def reverse_frames(known_m: float) -> int:
+            pilot = Autopilot(fps=25.0, stop_m=0.10, latency_ms=0.0)
+            pilot._back_room = known_m
+            b_wall, mask = np.full(W, H - 5.0, np.float32), np.zeros((H, W), np.uint8)
+            thr, n = THR_BACK, 0
+            pilot.request_reverse(24.0, duration_s=0.32)
+            while thr < 128 and n < 100:
+                n += 1
+                _, thr = pilot.decide(mask, b_wall, VehicleState())
+            return n
+        blind, known = reverse_frames(0.0), reverse_frames(0.30)
+        self.assertLessEqual(blind, 10)
+        self.assertGreater(known, blind)
+        self.assertLessEqual(known, int(REVERSE_KNOWN_S * 25) + 2)
+
+    def test_steering_byte_for_the_real_servo(self):
+        self.assertEqual(steer_to_car(128, 74, 16), 128)
+        self.assertEqual((steer_to_car(64, 74, 16), steer_to_car(192, 74, 16)), (54, 202))
+        self.assertGreater(steer_to_car(134, 74, 16), 128 + 16, "a small correction must leave the deadzone")
+        self.assertEqual(steer_to_car(100), 100)                     # no measured span: unchanged
 
 
 class TestPhysicsBridgeUnit(unittest.TestCase):
@@ -357,6 +530,28 @@ class TestSimulatorIntegration(unittest.TestCase):
                 steer, thr = pilot.decide(mask, boundary, state, floor.seen, dropped=motion.dropped)
                 coll += int(sim.truth["collided"])
         self.assertEqual(coll, 0)
+
+    def test_desk_mat_like_the_recordings(self):
+        with CarSim("desk", seed=1) as sim:
+            fps = 1.0 / sim.dt
+            undistort = CameraUndistorter(sim.fisheye)
+            floor, motion, filt, fuse = FloorDetector(), MotionEstimator(), StateFilter(fps), ObstacleFusion()
+            pilot = Autopilot(fps, latency_ms=sim.latency_ms)
+            steer, thr = 128, 128
+            coll = off_mat = 0
+            dist = 0.0
+            for _ in range(int(16.0 * fps)):
+                frame = undistort(sim.step(steer, thr))
+                mask, boundary = floor(frame)
+                a, w, _, _ = motion(frame, mask)
+                mask, boundary = fuse(mask, boundary, motion.obstacles)
+                state = filt.update(a, w)
+                steer, thr = pilot.decide(mask, boundary, state, floor.seen, dropped=motion.dropped)
+                coll += int(sim.truth["collided"])
+                off_mat += int(not sim.truth["on_track"])
+                dist += abs(sim.truth["speed"]) * sim.dt
+        self.assertEqual((coll, off_mat), (0, 0))
+        self.assertGreater(dist, 1.0)
 
 
 if __name__ == "__main__":

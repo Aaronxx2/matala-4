@@ -1,7 +1,7 @@
 """
 Simulator for the FPV car: same interface as the real one.
 
-    sim = CarSim(world="lab")             # or "track", "suzuka", "monaco"
+    sim = CarSim(world="lab")             # or "track", "suzuka", "monaco", "tapis", "desk"
     frame = sim.step(steer_byte, throttle_byte)   # bytes as in beginner_car_control.py
     sim.truth                              # ground truth: speed, yaw rate, steering, pose
 
@@ -11,7 +11,7 @@ Keyboard driving (same keys as the repo script):
     python simulator.py --export-maps maps            # export all worlds for fps-physics playground.exe
 
 Model: 3D rigid-body vehicle dynamics via `fps-physics` (`agent.exe`, Froude-scaled
-1:36 with Pacejka tires, raycast suspensions, AWD traction and Rapier collisions).
+1:67.5 with Pacejka tires, raycast suspensions, AWD traction and Rapier collisions).
 Rendering: textured floor projected with a homography, walls and poles as vertical panels.
 """
 from __future__ import annotations
@@ -24,21 +24,25 @@ from pathlib import Path
 import cv2
 import numpy as np
 
-from fps_physics_bridge import FpsPhysicsWorld, build_world_blueprint, export_playground_map
-from perception import (CAM_HEIGHT_M, CX, CY, F_PX, H, HFOV_DEG, MAX_STEER_DEG, W, WHEELBASE_M)
+from fps_physics_bridge import FpsPhysicsWorld, PHYS_MAX_STEER_DEG, build_world_blueprint, export_playground_map
+from perception import (CAM_HEIGHT_M, CAM_TO_FRONT_M, CAM_TO_REAR_M, CAR_LENGTH_M, CAR_WIDTH_M,
+                        CX, CY, F_PX, H, HFOV_DEG, MAX_STEER_DEG, W, WHEELBASE_M)
 
 PPM = 300                    # texture pixels per metre
 ROOM_M = 7.0                 # square room
-SPEED_PER_UNIT = 0.03        # m/s per throttle byte unit (0x8A -> 0.30 m/s)
-TAU_SPEED, TAU_STEER = 0.30, 0.10
+SPEED_PER_UNIT = 0.020       # measured m/s per effective throttle unit above deadzone
+THR_DEADZONE = 15.0          # measured motor stiction deadzone (bytes around 128)
+TAU_SPEED, TAU_STEER = 0.25, 0.10
 WALL_H, POLE_H, POLE_R = 1.2, 0.7, 0.03
-CAR_R = 0.06
+CAR_R = 0.5 * CAR_LENGTH_M   # 0.035 m half-length
+CAM_OFFSET_FWD = 0.5 * CAR_LENGTH_M - CAM_TO_FRONT_M  # +0.015 m ahead of car center (2.0 cm behind bumper)
 TRACK_W = 0.55
 
 # Default real-camera/RTSP/RC-actuator impairments calibrated to the WiFi FPV RC car.
-DEFAULT_LATENCY_MS = 200.0
-DEFAULT_LATENCY_JITTER_MS = 80.0
-DEFAULT_FISHEYE = 0.45
+# Measured glass-to-glass RTSP latency on real car with FFmpeg N_THREADS=1 + nobuffer: 129 ms (118..158 ms).
+DEFAULT_LATENCY_MS = 130.0
+DEFAULT_LATENCY_JITTER_MS = 25.0
+DEFAULT_FISHEYE = 0.50
 DEFAULT_STREAM_DEGRADE = 1.0
 DEFAULT_ACTUATOR_REALISM = 1.0
 DEFAULT_VISUAL_REALISM = 1.0
@@ -81,10 +85,51 @@ MONACO_PX = [
     (122, 578), (100, 572), (78, 552), (66, 530),
 ]
 
+# Centreline of the "tapis" world: the real play mat of the course, traced from an overhead photo
+# (395 x 522 px) along its dashed centre line, in the direction of the chevrons, starting on the
+# chequered line of the long left straight. The serpentine's lanes are separated only by thin kerbs,
+# so the neighbouring lanes show up as road, as on the real mat.
+# Measured real play mat dimensions: 1.00 m x 0.70 m (mat bbox on the 395 x 522 photo: ~310 x 453 px)
+# -> ~0.223 cm/px, road ~10.7 cm asphalt + ~1.3 cm kerb (48 px leaves the 4-6 px barrier between serpentine lanes), lap ~3.53 m.
+TAPIS_M_PER_PX = 0.00223
+TAPIS_ROAD_PX = 48
+# dashed centre line measured on the photo: one dash every ~14.5 px, ~7 px long, ~2 px wide
+TAPIS_DASH_PX = (14.5, 7.0, 2.0)
+TAPIS_PX = [
+    (78, 200), (78, 260), (78, 320), (78, 380), (79, 410), (83, 419), (88, 426), (95, 430),
+    (103, 432), (117, 429), (133, 421), (150, 414), (167, 409), (183, 407), (200, 407), (213, 408),
+    (227, 411), (240, 416), (253, 422), (264, 425), (273, 426), (282, 423), (290, 417), (296, 408),
+    (301, 397), (303, 385), (302, 372), (300, 333), (295, 326), (287, 321), (279, 317), (270, 316),
+    (240, 316), (210, 317), (180, 318), (151, 316), (144, 313), (138, 308), (134, 301), (132, 294),
+    (132, 286), (134, 279), (138, 272), (144, 267), (151, 264), (158, 263), (180, 263), (210, 263),
+    (238, 262), (246, 261), (254, 257), (260, 250), (264, 242), (267, 232), (267, 223), (264, 213),
+    (260, 205), (254, 198), (246, 194), (238, 193), (215, 193), (195, 193), (174, 191), (167, 187),
+    (162, 180), (157, 171), (155, 160), (155, 150), (157, 139), (162, 130), (167, 123), (174, 119),
+    (182, 117), (200, 118), (220, 123), (240, 131), (261, 141), (268, 140), (274, 137), (280, 132),
+    (285, 124), (288, 115), (289, 106), (288, 96), (286, 86), (282, 78), (276, 72), (270, 68),
+    (263, 67), (240, 66), (200, 65), (160, 66), (125, 67), (95, 68), (88, 72), (83, 78),
+    (79, 85), (78, 93), (78, 140),
+]
+
+# "desk" world: the plain dark desk mat of the real test drives (outputs/reel/classic_*). The mat is the
+# drivable area, the lighter desk around it is not. Size assumed (standard 90 x 40 cm mat), not measured.
+DESK_MAT_M = (0.90, 0.40)
+DESK_ROOM_M = (1.75, 1.25)
+DESK_PPM = 600
+
+# Video codec: a block that barely changes is not sent again, the previous one stays on screen. On the
+# real car 14-53 % of the floor blocks are frozen that way while driving.
+CODEC_BLOCK_PX = 20
+CODEC_SKIP_DIFF = 2.2                 # mean grey-level change below which a block is skipped
+
+# world name -> dashed centre line (period, dash length, line width), in metres
+DASHED_WORLDS = {"tapis": tuple(v * TAPIS_M_PER_PX for v in TAPIS_DASH_PX)}
+
 # world name -> (traced points, metres per image pixel, texture pixels per metre, track width in metres)
 TRACED_WORLDS = {
     "suzuka": (SUZUKA_PX, 0.02, 200, 0.45),
     "monaco": (MONACO_PX, 0.02, 200, 0.45),
+    "tapis": (TAPIS_PX, TAPIS_M_PER_PX, 600, TAPIS_ROAD_PX * TAPIS_M_PER_PX),
 }
 
 
@@ -149,6 +194,7 @@ class CarSim:
         self.poles = []
         self.overhangs = []       # list of (p1, p2, base_m, top_m) low horizontal bars
         self.track = None
+        self.mat = None           # (x0, y0, x1, y1) of the desk mat, "desk" world only
         self.track_w = TRACK_W
         self.w = self.h = ROOM_M
         self.ppm = PPM
@@ -158,7 +204,8 @@ class CarSim:
 
         if world in TRACED_WORLDS:
             points, scale, self.ppm, self.track_w = TRACED_WORLDS[world]
-            line, self.w, self.h = traced_centreline(points, scale)
+            step = 0.01 if self.track_w < 0.25 else 0.02
+            line, self.w, self.h = traced_centreline(points, scale, step=step)
         elif world == "track":
             # stadium shape: two 3 m straights joined by two half-circles of radius 1 m
             c = ROOM_M / 2
@@ -170,6 +217,11 @@ class CarSim:
                 np.stack([c - sx, np.full_like(sx, c + 1.0)], 1),
                 np.stack([c - 1.5 - np.cos(a), c - np.sin(a)], 1)])
 
+        elif world == "desk":
+            (self.w, self.h), self.ppm = DESK_ROOM_M, DESK_PPM
+            mw, mh = DESK_MAT_M
+            self.mat = ((self.w - mw) / 2, (self.h - mh) / 2, (self.w + mw) / 2, (self.h + mh) / 2)
+
         centre = np.array([self.w / 2, self.h / 2])
         self.x, self.y, self.theta = centre[0], centre[1], 0.0
         if line is not None:
@@ -179,15 +231,30 @@ class CarSim:
             pts = (line * self.ppm).astype(np.int32).reshape(-1, 1, 2)
             grey = _floor_texture(rng, (125, 125, 122), self.w, self.h, self.ppm)
             m = np.zeros(tex.shape[:2], np.uint8)
-            cv2.polylines(m, [pts], True, 255, int((self.track_w + 0.06) * self.ppm), cv2.LINE_AA)
+            border_w = min(0.06, 0.18 * self.track_w)
+            cv2.polylines(m, [pts], True, 255, int((self.track_w + border_w) * self.ppm), cv2.LINE_AA)
             tex[m > 0] = (235, 235, 235)
             m[:] = 0
             cv2.polylines(m, [pts], True, 255, int(self.track_w * self.ppm), cv2.LINE_AA)
             tex[m > 0] = grey[m > 0]
             del grey
+            if world in DASHED_WORLDS:                                # white dashed centre line
+                period, dash, lw = DASHED_WORLDS[world]
+                seg = np.hypot(*np.diff(np.vstack([line, line[:1]]), axis=0).T)
+                arc = np.concatenate([[0.0], np.cumsum(seg)[:-1]])
+                thick = max(1, int(round(lw * self.ppm)))
+                for i in np.nonzero(arc % period < dash)[0]:
+                    a, b = line[i], line[(i + 1) % len(line)]
+                    cv2.line(tex, (int(a[0] * self.ppm), int(a[1] * self.ppm)),
+                             (int(b[0] * self.ppm), int(b[1] * self.ppm)), (235, 235, 235), thick, cv2.LINE_AA)
             self.x, self.y = line[0]
             d = line[3] - line[0]
             self.theta = math.atan2(d[1], d[0])
+        elif self.mat is not None:
+            tex = self._desk_texture(rng)
+            self.x, self.y = self.mat[0] + 0.12, centre[1]
+            for fx, fy in ((rng.uniform(0.45, 0.65), 0.08), (rng.uniform(0.75, 0.90), 0.92)):   # mouse, bottle
+                self.poles.append(np.array([self.mat[0] + fx * DESK_MAT_M[0], self.mat[1] + fy * DESK_MAT_M[1]]))
         else:
             tex = _floor_texture(rng, (125, 125, 122))
             for gx in np.arange(0.7, ROOM_M, 1.2):
@@ -202,7 +269,7 @@ class CarSim:
         gx = np.linspace(0.8, 1.15, nx, dtype=np.float32)
         gy = np.linspace(1.15, 0.8, ny, dtype=np.float32)
         tex *= np.sqrt(gx[None, :] * gy[:, None])[:, :, None]
-        if self.visual_realism > 0.0:
+        if self.visual_realism > 0.0 and self.mat is None:
             self._apply_floor_realism(tex, rng, has_track=line is not None)
         self.tex = np.clip(tex, 0, 255).astype(np.uint8)
         del tex
@@ -252,8 +319,12 @@ class CarSim:
             float(speed_scale) if speed_scale is not None
             else (float(self._act_rng.uniform(0.82, 1.15)) if ar > 0.0 else 1.0)
         )
-        self._thr_deadzone = 3.0 * ar
+        self._thr_deadzone = THR_DEADZONE * ar
         self._steer_backlash_deg = 1.5 * ar
+        # Measured locks: left 21.8 deg (R=10.0 cm), right 27.3 deg (R=7.75 cm) vs mean 24.55 deg.
+        # Compensate half-backlash at lock so full-lock commands reproduce measured turning radii.
+        self._steer_left_scale = 1.0 + ar * ((21.8 + 0.5 * 1.5) / MAX_STEER_DEG - 1.0)
+        self._steer_right_scale = 1.0 + ar * ((27.3 + 0.5 * 1.5) / MAX_STEER_DEG - 1.0)
         self._udp_drop_prob = 0.04 * ar
         self._corner_drag = 0.18 * ar
         self._eff_steer_deg = 0.0
@@ -271,7 +342,8 @@ class CarSim:
         if self.stream_degrade > 0.0:
             yy, xx = np.mgrid[0:H, 0:W].astype(np.float32)
             r2 = ((xx - CX) / (0.5 * W)) ** 2 + ((yy - CY) / (0.5 * H)) ** 2
-            self._vignette = np.clip(1.0 - 0.16 * self.stream_degrade * r2, 0.55, 1.0)[:, :, None]
+            self._vignette = np.clip(1.0 - 0.16 * self.stream_degrade * r2, 0.55, 1.0)
+            self._vignette = np.repeat(self._vignette[:, :, None], 3, axis=2).astype(np.float32)
         else:
             self._vignette = None
 
@@ -312,8 +384,20 @@ class CarSim:
                 self._render_idx = n_init
                 self._last_sent_idx = 0
 
+    def _desk_texture(self, rng) -> np.ndarray:
+        """Plain dark mat (L ~ 40, almost no texture) with a rim, on a grey desk (L ~ 85), as recorded."""
+        nx, ny = int(self.w * self.ppm), int(self.h * self.ppm)
+        tex = np.zeros((ny, nx, 3), np.float32) + np.array((85, 82, 80), np.float32)
+        tex += cv2.resize(rng.normal(0, 4, (ny // 40, nx // 40, 1)).astype(np.float32), (nx, ny))[:, :, None]
+        x0, y0, x1, y1 = (int(v * self.ppm) for v in self.mat)
+        rim = max(2, int(0.004 * self.ppm))
+        tex[y0 - rim:y1 + rim, x0 - rim:x1 + rim] = (62, 60, 58)
+        tex[y0:y1, x0:x1] = np.array((42, 39, 39), np.float32) + rng.normal(0, 1.5, (y1 - y0, x1 - x0, 1))
+        return tex
+
     def _add_lab_overhangs(self, rng, centre: np.ndarray) -> None:
-        """Attach low horizontal bars (~3.2-7.5 cm above floor, like rolling chair legs) to a few poles."""
+        """Attach low horizontal bars (1.2-4.5 cm above floor) to a few poles so the 1.99 cm
+        Rapier3D cabin collider and 3.3 cm roof camera physically collide with overhangs."""
         for p in self.poles:
             if len(self.overhangs) >= 4:
                 break
@@ -326,7 +410,7 @@ class CarSim:
             p1 = p + d * (POLE_R + 0.01)
             p2 = p1 + d * 0.34
             if 0.3 < p2[0] < self.w - 0.3 and 0.3 < p2[1] < self.h - 0.3:
-                self.overhangs.append((p1, p2, 0.032, 0.075))
+                self.overhangs.append((p1, p2, 0.012, 0.045))
 
     def _apply_floor_realism(self, tex: np.ndarray, rng, *, has_track: bool) -> None:
         """Paint concrete expansion joints, specular ceiling/window glare, and pole cast shadows."""
@@ -447,23 +531,25 @@ class CarSim:
         else:
             self._last_rx_cmd = (int(steer_byte), int(throttle_byte))
 
-        # Steering: mechanical backlash + constant trim offset.
-        cmd_deg = (128.0 - float(steer_byte)) / 64.0 * MAX_STEER_DEG
+        # Steering: mechanical backlash, measured left/right asymmetry, and constant trim offset.
+        steer_norm = float(np.clip((128.0 - float(steer_byte)) / 64.0, -1.0, 1.0))
+        cmd_deg = steer_norm * MAX_STEER_DEG
+        cmd_deg *= self._steer_left_scale if cmd_deg >= 0.0 else self._steer_right_scale
         half_bl = 0.5 * self._steer_backlash_deg
         if cmd_deg > self._eff_steer_deg + half_bl:
             self._eff_steer_deg = cmd_deg - half_bl
         elif cmd_deg < self._eff_steer_deg - half_bl:
             self._eff_steer_deg = cmd_deg + half_bl
-        real_deg = float(np.clip(self._eff_steer_deg + self._steer_trim_deg, -MAX_STEER_DEG, MAX_STEER_DEG))
-        eff_steer_byte = float(np.clip(128.0 - real_deg / MAX_STEER_DEG * 64.0, 0x40, 0xC0))
+        real_deg = float(np.clip(self._eff_steer_deg + self._steer_trim_deg, -PHYS_MAX_STEER_DEG, PHYS_MAX_STEER_DEG))
+        max_span = PHYS_MAX_STEER_DEG / MAX_STEER_DEG * 64.0
+        eff_steer_byte = float(np.clip(128.0 - real_deg / MAX_STEER_DEG * 64.0, 128.0 - max_span, 128.0 + max_span))
 
-        # Throttle: stiction deadzone + battery speed scale + cornering drag.
+        # Throttle: real measured stiction deadzone (15 bytes) + battery speed scale + cornering drag.
         d_thr = float(throttle_byte) - 128.0
         if abs(d_thr) <= self._thr_deadzone:
             eff_d = 0.0
         else:
-            # Preserve nominal gain above deadzone while introducing real stiction near zero.
-            eff_d = math.copysign(abs(d_thr) - 0.5 * self._thr_deadzone, d_thr)
+            eff_d = math.copysign(abs(d_thr) - self._thr_deadzone, d_thr)
             steer_norm = abs(real_deg) / MAX_STEER_DEG
             drag = max(0.5, 1.0 - self._corner_drag * steer_norm * steer_norm)
             eff_d *= self._speed_scale * drag
@@ -515,16 +601,37 @@ class CarSim:
         t = dict(speed=self.speed, yaw_rate=self.yaw_rate, steer_deg=math.degrees(self.steer),
                  x=self.x, y=self.y, theta=self.theta, collided=self.collided)
         if self.track is not None:
-            d = np.hypot(self.track[:, 0] - self.x, self.track[:, 1] - self.y)
-            t["track_offset_m"] = float(d.min())
-            t["on_track"] = bool(d.min() < self.track_w / 2)
+            # Check all 4 corners of the real 7.0 x 3.0 cm chassis, not just center point.
+            c, s = math.cos(self.theta), math.sin(self.theta)
+            hl, hw = 0.5 * CAR_LENGTH_M, 0.5 * CAR_WIDTH_M
+            d_center = float(np.hypot(self.track[:, 0] - self.x, self.track[:, 1] - self.y).min())
+            max_corner_off = d_center
+            for lx, ly in ((hl, -hw), (hl, hw), (-hl, -hw), (-hl, hw)):
+                cx_w = self.x + lx * c - ly * s
+                cy_w = self.y + lx * s + ly * c
+                dc = float(np.hypot(self.track[:, 0] - cx_w, self.track[:, 1] - cy_w).min())
+                if dc > max_corner_off:
+                    max_corner_off = dc
+            t["track_offset_m"] = d_center
+            t["on_track"] = bool(max_corner_off < self.track_w / 2)
             t["laps"] = self._progress / len(self.track)
+        elif self.mat is not None:                       # "on track" = the whole chassis is on the mat
+            c, s = abs(math.cos(self.theta)), abs(math.sin(self.theta))
+            ex = 0.5 * (CAR_LENGTH_M * c + CAR_WIDTH_M * s)
+            ey = 0.5 * (CAR_LENGTH_M * s + CAR_WIDTH_M * c)
+            x0, y0, x1, y1 = self.mat
+            t["on_track"] = bool(x0 + ex < self.x < x1 - ex and y0 + ey < self.y < y1 - ey)
         return t
 
     # ------------------------------ rendering --------------------------------
+    def _cam_world_xy(self) -> tuple[float, float]:
+        """World (x, y) of the roof camera lens (2.0 cm behind front bumper)."""
+        return self.x + CAM_OFFSET_FWD * math.cos(self.theta), self.y + CAM_OFFSET_FWD * math.sin(self.theta)
+
     def _cam(self, p):
         """Ground point (world) -> (lateral right, depth) in the camera frame."""
-        dx, dy = p[0] - self.x, p[1] - self.y
+        cam_x, cam_y = self._cam_world_xy()
+        dx, dy = p[0] - cam_x, p[1] - cam_y
         c, s = math.cos(self.theta), math.sin(self.theta)
         return (dx * s - dy * c), (dx * c + dy * s)
 
@@ -557,12 +664,13 @@ class CarSim:
         cy_cur = float(np.clip(CY + f_cur * pitch, H * 0.25, H * 0.80))
 
         img = np.full((H, W, 3), (205, 200, 195), np.uint8)             # ceiling / background
-        # floor: texture -> image homography from 4 ground points
+        # floor: texture -> image homography from 4 ground points (from roof camera lens)
+        cam_x, cam_y = self._cam_world_xy()
         c, s = math.cos(self.theta), math.sin(self.theta)
         src, dst = [], []
         for z, xr in ((0.05, -0.2), (0.05, 0.2), (4.0, 3.0), (4.0, -3.0)):
-            wx = self.x + z * c + xr * s
-            wy = self.y + z * s - xr * c
+            wx = cam_x + z * c + xr * s
+            wy = cam_y + z * s - xr * c
             src.append([wx * self.ppm, wy * self.ppm])
             dst.append([CX + f_cur * xr / z, cy_cur + f_cur * CAM_HEIGHT_M / z])
         Hm = cv2.getPerspectiveTransform(np.float32(src), np.float32(dst))
@@ -589,7 +697,7 @@ class CarSim:
                 for side in (-1, 1):
                     items.append((zc - 1e-3, p + right * POLE_R * side * 0.15, p + right * POLE_R * side * 0.85,
                                   hb + 0.012, mark, hb))
-            if not self.camo:
+            if not self.camo and self.mat is None:                     # (objects on the recorded desk have no black foot)
                 items.append((zc - 2e-3, p - right * (POLE_R + .004), p + right * (POLE_R + .004), 0.025, (25, 25, 25), 0.0))
         for p1, p2, base_m, top_m in self.overhangs:
             zc = self._cam(0.5 * (p1 + p2))[1]
@@ -636,8 +744,7 @@ class CarSim:
             0.94 * self._exp_gain + 0.06 + self._stream_rng.normal(0.0, 0.022 * sd),
             0.74, 1.26,
         ))
-        gain = self._vignette * self._exp_gain if self._vignette is not None else self._exp_gain
-        img = np.clip(img.astype(np.float32) * gain, 0, 255).astype(np.uint8)
+        img = cv2.multiply(img, self._vignette, scale=self._exp_gain, dtype=cv2.CV_8U)
 
         # Low-bitrate DCT macroblocking + 4:2:0 chroma smudge.
         jpeg_q = int(np.clip(round(85 - 52 * sd), 15, 95))
@@ -647,11 +754,20 @@ class CarSim:
             if decoded is not None:
                 img = decoded
 
+        # H.264 skip blocks: what changes too little is not sent again. On a plain floor the grain
+        # freezes on screen although the car moves, which blinds the optical flow, as on the real car.
+        last = self._last_stream_frame
+        if last is not None:
+            diff = cv2.resize(cv2.cvtColor(cv2.absdiff(img, last), cv2.COLOR_BGR2GRAY).astype(np.float32),
+                              (W // CODEC_BLOCK_PX, H // CODEC_BLOCK_PX), interpolation=cv2.INTER_AREA)
+            skip = cv2.resize((diff < CODEC_SKIP_DIFF * sd).astype(np.uint8), (W, H), interpolation=cv2.INTER_NEAREST)
+            cv2.copyTo(last, skip, img)
+
         self._last_stream_frame = img
         return img
 
 
-WORLDS = ("lab", "track", "suzuka", "monaco")
+WORLDS = ("lab", "track", "suzuka", "monaco", "tapis", "desk")
 
 
 def export_maps(

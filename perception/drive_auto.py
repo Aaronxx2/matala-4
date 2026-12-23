@@ -20,6 +20,7 @@ import argparse
 import csv
 from datetime import datetime
 import json
+import os
 import socket
 import threading
 import time
@@ -27,7 +28,16 @@ import time
 import cv2
 import numpy as np
 
-from autopilot import Autopilot, MPS_PER_THROTTLE_UNIT, STOP_M, commands_to_percent
+from autopilot import (
+    LEFT_LOCK_DEG,
+    MPS_PER_THROTTLE_UNIT,
+    RIGHT_LOCK_DEG,
+    STOP_M,
+    THROTTLE_DEADZONE,
+    Autopilot,
+    commands_to_percent,
+    steer_to_car,
+)
 from calibrate_car import send_drive, stop_car
 from perception import (
     H,
@@ -40,6 +50,7 @@ from perception import (
     draw_lane_and_controls,
     draw_overlay,
     lane_centerline,
+    load_calib_flat,
     open_writer,
     timestamped_path,
 )
@@ -55,7 +66,13 @@ class LatestFrameGrabber:
     """Continuously drains cv2.VideoCapture on a daemon thread and exposes only the freshest frame."""
 
     def __init__(self, source: str):
-        self.cap = cv2.VideoCapture(source)
+        if str(source).startswith("rtsp://"):
+            os.environ["OPENCV_FFMPEG_CAPTURE_OPTIONS"] = (
+                "rtsp_transport;tcp|fflags;nobuffer|flags;low_delay|max_delay;0|probesize;32768|analyzeduration;0"
+            )
+            self.cap = cv2.VideoCapture(source, cv2.CAP_FFMPEG, [cv2.CAP_PROP_N_THREADS, 1])
+        else:
+            self.cap = cv2.VideoCapture(source)
         self.cap.set(cv2.CAP_PROP_BUFFERSIZE, 1)
         if not self.cap.isOpened():
             raise RuntimeError(f"Could not open RTSP/video stream: {source}")
@@ -124,15 +141,14 @@ def main() -> None:
 
     calib_cfg = {}
     if args.calib:
-        with open(args.calib, "r", encoding="utf-8") as f:
-            calib_cfg = json.load(f)
+        calib_cfg = load_calib_flat(args.calib)
 
     grabber = LatestFrameGrabber(args.rtsp)
     fps = grabber.fps if 5.0 <= grabber.fps <= 60.0 else 25.0
     sock = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
 
     undistort = CameraUndistorter(args.fisheye, args.calib)
-    latency_ms = float(args.latency_ms) if args.latency_ms is not None else float(calib_cfg.get("latency_ms", 200.0))
+    latency_ms = float(args.latency_ms) if args.latency_ms is not None else float(calib_cfg.get("latency_ms", 130.0))
     floor = FloorDetector()
     motion = MotionEstimator()
     filt = StateFilter(fps)
@@ -144,9 +160,13 @@ def main() -> None:
         latency_ms=latency_ms,
         steer_trim_deg=float(calib_cfg.get("steer_trim_deg", 0.0)),
         mps_per_unit=float(calib_cfg.get("mps_per_throttle_unit", MPS_PER_THROTTLE_UNIT)),
-        throttle_deadzone=float(calib_cfg.get("throttle_deadzone", 0.0)),
+        throttle_deadzone=float(calib_cfg.get("throttle_deadzone", THROTTLE_DEADZONE)),
         no_reverse=args.no_reverse,
+        left_lock_deg=float(calib_cfg.get("max_steer_left_deg", LEFT_LOCK_DEG)),
+        right_lock_deg=float(calib_cfg.get("max_steer_right_deg", RIGHT_LOCK_DEG)),
     )
+    steer_span = int(calib_cfg["steer_span_bytes"]) if "steer_span_bytes" in calib_cfg else None
+    steer_dz = int(calib_cfg.get("steer_deadzone_bytes", 16))
 
     stamp = datetime.now().strftime("%Y-%m-%d_%H-%M-%S")
     raw_path = overlay_path = csv_path = None
@@ -161,9 +181,11 @@ def main() -> None:
     auto_mode = False
     auto_start_ts = 0.0
     manual_steer, manual_thr = 128, 128
+    auto_steer, auto_thr = 128, 128
     cmd_steer, cmd_thr = 128, 128
     last_send = 0.0
     last_seq = -1
+    prev_ts = None          # arrival time of the previous image: the real stream is not regular
     csv_rows: list[list] = []
     rec_frames = 0
     t_run_start = time.perf_counter()
@@ -185,6 +207,8 @@ def main() -> None:
             frame_age = now - ts
             if seq != last_seq:
                 last_seq = seq
+                dt = None if prev_ts is None else ts - prev_ts
+                prev_ts = ts
                 raw_resized = cv2.resize(raw, (W, H), interpolation=cv2.INTER_AREA)
                 if raw_writer:
                     raw_writer.write(raw_resized)
@@ -193,8 +217,12 @@ def main() -> None:
                 mask, boundary = floor(frame)
                 a, w, _, tracks = motion(frame, mask)
                 mask, boundary = fuse(mask, boundary, motion.obstacles)
-                state = filt.update(a, w)
-                auto_steer, auto_thr = pilot.decide(mask, boundary, state, floor.seen, dropped=motion.dropped)
+                state = filt.update(a, w, dt=dt)
+                if auto_mode:
+                    auto_steer, auto_thr = pilot.decide(mask, boundary, state, floor.seen, dropped=motion.dropped, dt=dt)
+                else:
+                    pilot.stuck = pilot.blocked = pilot.reverse_left = pilot.esc_pause_left = 0
+                    auto_steer, auto_thr = 128, 128
 
                 if auto_mode and args.race_seconds > 0.0 and (now - auto_start_ts) >= args.race_seconds:
                     print(f"Race timer ({args.race_seconds:.0f}s) reached — stopping safely.")
@@ -206,10 +234,11 @@ def main() -> None:
                 if tripped and auto_mode:
                     print("WATCHDOG: RTSP stream stalled — emergency stop!")
                     auto_mode = False
+                    manual_steer, manual_thr = 128, 128
 
                 wheel_pct, speed_pct = commands_to_percent(
                     cmd_steer,
-                    pilot.v_target if auto_mode else max(0.0, (cmd_thr - 128) * pilot.mps_per_unit),
+                    pilot.v_target if auto_mode else max(0.0, (cmd_thr - 128 - pilot.throttle_deadzone) * pilot.mps_per_unit),
                     cmd_thr,
                 )
                 csv_rows.append([round(now - t_run_start, 4), rec_frames, round(wheel_pct, 2), round(speed_pct, 2)])
@@ -231,10 +260,19 @@ def main() -> None:
                     overlay_writer.write(vis)
                 cv2.imshow("Ex4 Autonomous RC Car (M=Auto, SPACE=Stop, Q=Quit)", vis)
 
-            # Enforce 20 Hz UDP heartbeat regardless of frame rate.
+            # Always enforce RTSP stall watchdog even when no new frames arrive (seq == last_seq).
             now = time.perf_counter()
+            target_steer, target_thr = (auto_steer, auto_thr) if auto_mode else (manual_steer, manual_thr)
+            cmd_steer, cmd_thr, tripped = compute_watchdog_command(now - ts, auto_mode, target_steer, target_thr)
+            if tripped and auto_mode:
+                print("WATCHDOG: RTSP stream stalled — emergency stop!")
+                auto_mode = False
+                manual_steer, manual_thr = 128, 128
+
+            # Enforce 20 Hz UDP heartbeat regardless of frame rate.
             if now - last_send >= HEARTBEAT_INTERVAL_S:
-                send_drive(sock, args.ip, args.port, cmd_steer, cmd_thr)
+                out_steer = steer_to_car(cmd_steer, steer_span, steer_dz) if auto_mode else cmd_steer
+                send_drive(sock, args.ip, args.port, out_steer, cmd_thr)
                 last_send = now
 
             key = cv2.waitKey(1) & 0xFF
@@ -258,15 +296,15 @@ def main() -> None:
                 send_drive(sock, args.ip, args.port, cmd_steer, cmd_thr)
             elif not auto_mode:
                 if key == ord("a"):
-                    manual_steer = max(0x40, manual_steer - 4)
+                    manual_steer = max(128 - 74, manual_steer - 6)
                 elif key == ord("d"):
-                    manual_steer = min(0xC0, manual_steer + 4)
+                    manual_steer = min(128 + 74, manual_steer + 6)
                 elif key == ord("c"):
                     manual_steer = 128
                 elif key == ord("w"):
-                    manual_thr = 0x8A
+                    manual_thr = 128 + 22
                 elif key == ord("s"):
-                    manual_thr = 0x76
+                    manual_thr = 128 - 22
     finally:
         print("Stopping car and closing streams...")
         stop_car(sock, args.ip, args.port)

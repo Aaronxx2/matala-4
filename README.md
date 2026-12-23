@@ -1,13 +1,14 @@
 # Ex4 — The Amazing Race: Autonomous Control of a Mini WiFi FPV RC Car
 
-A lightweight, **KISS** (CPU-only, pure Python + OpenCV + NumPy) end-to-end autonomous driving framework for a 1:36 WiFi FPV RC car. Given **only the monocular FPV camera feed**, the system detects the drivable lane and its yellow centerline, estimates vehicle motion and 3D looming obstacles, compensates for WiFi RTSP latency, and steers the car autonomously around tracks without leaving the lane.
+A lightweight, **KISS** (CPU-only, pure Python + OpenCV + NumPy) end-to-end autonomous driving framework for a mini WiFi FPV RC car (`7.0 x 3.0 cm`, `4.0 cm` wheelbase, `3.3 cm` roof lens, 1:67.5 Froude scale). Given **only the monocular FPV camera feed**, the system detects the drivable lane and its yellow centerline, estimates vehicle motion and 3D looming obstacles, compensates for WiFi RTSP latency, and steers the car autonomously around tracks without leaving the lane.
 
 ---
 
 ## Key Results at a Glance
-- **60-second autonomous race (hardened 3D simulator):** **2.74 full laps** (`34.4 m`, `0.57 m/s`), **0 collisions**, **0 off-track**, **0 reverses** under `200 +/- 80 ms` variable RTSP latency, fisheye distortion, JPEG/motion blur, specular floor glare, UDP drops, and uncalibrated steering trim/deadzone/battery drag.
-- **Full Monaco circuit (hardened 3D simulator):** **1.00 lap** (`64.5 m`), **0 collisions**, **0 off-track**.
+- **60-second autonomous race (hardened 3D simulator, 1:67.5 real-car calib):** **4.18 full laps** (`49.5 m`, `0.83 m/s`), **0 collisions**, **0 off-track**, **0 reverses** under `130 +/- 25 ms` variable RTSP latency, fisheye (`0.50`), JPEG/motion blur, specular floor glare, UDP drops, `15`-byte motor deadzone (`0.020 m/s/unit`), L/R steer asymmetry (`21.8° / 27.3°`), and uncalibrated trim/battery drag.
+- **Full Monaco circuit (hardened 3D simulator):** **1.00 lap in 63 s** (`62.1 m`, `0.98 m/s`), **0 collisions**, **0 off-track**.
 - **Real FPV video real-time overlay (`20260629103348.mp4`):** **~50 FPS on CPU** (`20.3 ms/frame` avg vs `40 ms` budget at `25 FPS`), generating the yellow centerline, `Wheel: XX%` / `Speed: XX%` HUD, and `time,frame,wheel,speed` CSV.
+- **Multi-seed benchmark (40 unseen runs, 10 worlds):** mean speed `0.56 -> 0.70 m/s`, time off the drivable area `9.8 % -> 1.4 %`, steering jitter halved (see `docs/testing_and_benchmarks.md`, 3.4).
 - **Automated verification:** `test_regression.py --integration` — all unit & integration regression tests passing.
 
 ---
@@ -31,9 +32,10 @@ voiture/
     ├── video_control_overlay.py           # Req 2a / To Do #6: yellow centerline + Wheel/Speed % on any video
     ├── drive_auto.py                      # Guideline 4: real-car autonomous RTSP/UDP runner + safety watchdog
     ├── calibrate_car.py                   # Real-car calibration (checkerboard camera, RTSP latency, UDP drive)
-    ├── simulator.py                       # Realistic 1:36 FPV simulator (fisheye, jitter, glare, overhangs, actuators)
-    ├── fps_physics_bridge.py              # Pipelined bridge to Rust Rapier3D physics engine (1:36 Froude)
+    ├── simulator.py                       # Realistic 1:67.5 FPV simulator (fisheye, jitter, glare, overhangs, actuators)
+    ├── fps_physics_bridge.py              # Pipelined bridge to Rust Rapier3D physics engine (1:67.5 Froude)
     ├── validate_sim.py                    # Perception vs ground-truth validation script
+    ├── bench_autopilot.py                 # Multi-seed, parallel closed-loop benchmark (compare two versions)
     ├── test_regression.py                 # Automated unit & integration regression test suite
     └── outputs/                           # Timestamped recordings (.mp4, .png, .csv — gitignored)
 ```
@@ -65,7 +67,7 @@ python autopilot.py --world track --seconds 60 \
     --csv outputs/race_track_60s_commands.csv \
     --map outputs/race_track_60s_map.png
 ```
-Available worlds: `track`, `suzuka`, `monaco`, `lab` (add `--camo` for floor-colored poles, or `--clean` to disable camera/actuator impairments).
+Available worlds: `track`, `suzuka`, `monaco`, `tapis`, `lab`, `desk` (plain dark mat on a desk, as in the real recordings) (add `--camo` for floor-colored poles, or `--clean` to disable camera/actuator impairments).
 
 ---
 
@@ -94,7 +96,8 @@ python drive_auto.py --calib calib.json --race-seconds 60 --record-prefix output
 ```bash
 cd perception
 python test_regression.py                 # Fast unit tests (~3.5 s)
-python test_regression.py --integration   # Full unit + 3D simulator integration benchmarks (~80 s)
+python test_regression.py --integration   # Full unit + 3D simulator integration benchmarks
+python bench_autopilot.py --seeds 4       # Closed-loop benchmark over many worlds and seeds
 ```
 
 ---

@@ -28,38 +28,98 @@ import cv2
 import numpy as np
 
 # ------------------------------ CALIBRATION ---------------------------------
+# Measured on the real WiFi FPV RC car (autonome/real_car_calib.json):
+#   chassis 7.0 x 3.0 cm, wheelbase 4.0 cm, roof lens at 3.3 cm height (2.0 cm behind front bumper),
+#   checkerboard K/D -> fx=448.9 px (pinhole HFOV 93.84 deg), ground horizon 0.50 H,
+#   max steering 21.8 deg (left) / 27.3 deg (right) -> mean 24.55 deg.
 W, H = 960, 540            # working resolution
-HFOV_DEG = 110.0           # camera horizontal field of view (to be measured)
-HORIZON = 0.55             # horizon line, fraction of image height
-CAM_HEIGHT_M = 0.065       # lens height above the floor
-WHEELBASE_M = 0.075        # car wheelbase
-MAX_STEER_DEG = 30.0       # assumed max steering angle (= byte 0x40 / 0xC0)
+HFOV_DEG = 93.84           # measured pinhole horizontal FOV (fx = 448.9 px)
+HORIZON = 0.50             # measured ground horizon line, fraction of image height
+CAM_HEIGHT_M = 0.033       # measured lens height above the floor (3.3 cm)
+WHEELBASE_M = 0.040        # measured car wheelbase (4.0 cm)
+MAX_STEER_DEG = 24.55      # measured mean max steering angle (L=21.8, R=27.3 deg)
+CAR_LENGTH_M = 0.070       # measured bumper-to-bumper length (7.0 cm)
+CAR_WIDTH_M = 0.030        # measured outer wheel width (3.0 cm)
+CAM_TO_FRONT_M = 0.020     # measured lens to front bumper (2.0 cm)
+CAM_TO_REAR_M = 0.050      # measured lens to rear bumper (5.0 cm)
+MIN_TURN_RADIUS_M = 0.0775 # measured tightest turn (right, full lock)
 # -----------------------------------------------------------------------------
 
 F_PX = (W / 2) / math.tan(math.radians(HFOV_DEG) / 2)
 CX, CY = W / 2, H * HORIZON
 
 
+def load_calib_flat(calib_path: str | Path) -> dict:
+    """Load either flat calibrate_car.py JSON or nested real_car_calib.json into a flat dict."""
+    with open(calib_path, "r", encoding="utf-8") as f:
+        raw = json.load(f)
+    out = dict(raw)
+    cam = raw.get("camera")
+    if isinstance(cam, dict):
+        for k in ("camera_matrix", "dist_coeffs", "fisheye_model", "fisheye", "width", "height"):
+            if k in cam and k not in out:
+                out[k] = cam[k]
+    thr = raw.get("throttle")
+    if isinstance(thr, dict):
+        if "mps_per_throttle_unit" in thr and "mps_per_throttle_unit" not in out:
+            out["mps_per_throttle_unit"] = thr["mps_per_throttle_unit"]
+        if "throttle_deadzone_bytes" in thr and "throttle_deadzone" not in out:
+            out["throttle_deadzone"] = thr["throttle_deadzone_bytes"]
+    st = raw.get("steering")
+    if isinstance(st, dict):
+        if "steer_deadzone_bytes" in st:
+            out.setdefault("steer_deadzone_bytes", st["steer_deadzone_bytes"])
+        trim = st.get("straight_trim")
+        if isinstance(trim, dict) and "steer_trim_deg" in trim and "steer_trim_deg" not in out:
+            out["steer_trim_deg"] = trim["steer_trim_deg"]
+        left = st.get("left")
+        right = st.get("right")
+        if isinstance(left, dict) and "max_steer_deg" in left:
+            out.setdefault("max_steer_left_deg", left["max_steer_deg"])
+        if isinstance(right, dict) and "max_steer_deg" in right:
+            out.setdefault("max_steer_right_deg", right["max_steer_deg"])
+    return out
+
+
 class CameraUndistorter:
     """Rectifies barrel/fisheye frames back to the pinhole geometry (F_PX, CX, CY).
 
     Supports either the 1-parameter FOV/atan barrel model (`fisheye` in [0, 1]) or
-    a JSON calibration file with OpenCV `camera_matrix` + `dist_coeffs` (or `{"fisheye": ...}`).
+    a JSON calibration file with OpenCV `camera_matrix` + `dist_coeffs` (flat or nested
+    under `camera`, as in `real_car_calib.json`), including pitch/yaw rectification so the
+    measured ground horizon `(CX, CY)` stays level at `(CX, CY)`.
     """
 
     def __init__(self, fisheye: float = 0.0, calib_path: str | None = None):
         self._maps = None
         if calib_path:
-            with open(calib_path, "r", encoding="utf-8") as f:
-                cfg = json.load(f)
+            cfg = load_calib_flat(calib_path)
             if "camera_matrix" in cfg and "dist_coeffs" in cfg:
                 K = np.asarray(cfg["camera_matrix"], dtype=np.float64)
                 D = np.asarray(cfg["dist_coeffs"], dtype=np.float64)
                 P = np.array([[F_PX, 0.0, CX], [0.0, F_PX, CY], [0.0, 0.0, 1.0]], dtype=np.float64)
-                if cfg.get("fisheye_model", False):
-                    m1, m2 = cv2.fisheye.initUndistortRectifyMap(K, D, np.eye(3), P, (W, H), cv2.CV_16SC2)
+                R = np.eye(3, dtype=np.float64)
+                is_fisheye = bool(cfg.get("fisheye_model", False))
+                # If the lens optical centre differs from the measured ground horizon (CX, CY),
+                # rotate the virtual pinhole camera so the ground horizon stays at (CX, CY).
+                if abs(float(K[1, 2]) - CY) > 1.0 or abs(float(K[0, 2]) - CX) > 1.0:
+                    pt = np.array([[[CX, CY]]], dtype=np.float64)
+                    if is_fisheye:
+                        xy = cv2.fisheye.undistortPoints(pt, K, D)[0, 0]
+                    else:
+                        xy = cv2.undistortPoints(pt, K, D)[0, 0]
+                    x0, y0 = float(xy[0]), float(xy[1])
+                    yaw = -math.atan(x0)
+                    pitch = math.atan2(y0, math.hypot(1.0, x0))
+                    cp, sp = math.cos(pitch), math.sin(pitch)
+                    cyw, syw = math.cos(yaw), math.sin(yaw)
+                    Rx = np.array([[1.0, 0.0, 0.0], [0.0, cp, -sp], [0.0, sp, cp]], dtype=np.float64)
+                    Ry = np.array([[cyw, 0.0, syw], [0.0, 1.0, 0.0], [-syw, 0.0, cyw]], dtype=np.float64)
+                    R = Rx @ Ry
+                if is_fisheye:
+                    m1, m2 = cv2.fisheye.initUndistortRectifyMap(K, D, R, P, (W, H), cv2.CV_16SC2)
                 else:
-                    m1, m2 = cv2.initUndistortRectifyMap(K, D, np.eye(3), P, (W, H), cv2.CV_16SC2)
+                    m1, m2 = cv2.initUndistortRectifyMap(K, D, R, P, (W, H), cv2.CV_16SC2)
                 self._maps = (m1, m2)
                 return
             fisheye = float(cfg.get("fisheye", fisheye))
@@ -90,6 +150,18 @@ class CameraUndistorter:
 
 
 # =============================== 1. FLOOR ===================================
+def _gap_fill(region: np.ndarray, gmax: np.ndarray, axis: int) -> np.ndarray:
+    """Non-floor pixels lying in a gap (along `axis`) of at most gmax[row] pixels
+    between two floor pixels of the same row (axis=1) or column (axis=0)."""
+    r = region if axis == 1 else region.T
+    idx = np.arange(r.shape[1])[None, :]
+    left = np.maximum.accumulate(np.where(r, idx, -10 ** 6), axis=1)
+    right = np.minimum.accumulate(np.where(r, idx, 10 ** 6)[:, ::-1], axis=1)[:, ::-1]
+    g = gmax[:, None] if axis == 1 else gmax[None, :]          # threshold indexed by image row
+    out = ~r & (right - left - 1 <= g)
+    return out if axis == 1 else out.T
+
+
 class FloorDetector:
     """Floor = pixels whose colour matches the floor model, with little texture,
     and connected to the bottom of the image column by column.
@@ -100,11 +172,41 @@ class FloorDetector:
     """
 
     SW, SH = 240, 135      # segmentation resolution
+    RELEARN_FRAMES = 60    # ~2.5 s, longer than a complete reversing manoeuvre
 
-    def __init__(self):
+    def __init__(self, fill_markings: bool = True):
+        # Thin markings painted on the floor (dashed centre lines, edge lines seen at an angle,
+        # arrows) are not obstacles: a narrow gap between two floor areas is filled when it looks
+        # like a marking (brighter than the floor) or like the floor. The tolerated width follows
+        # the perspective: 0 at the horizon, ~12 % of the image width at the bottom.
+        self.fill_markings = fill_markings
+        t = np.clip((np.arange(self.SH) - self.SH * HORIZON) / (self.SH * (1 - HORIZON)), 0.0, 1.0)
+        self.gap_h = np.round(2 + 26 * t).astype(np.int64)                 # px out of SW (floor-coloured scratches)
+        self.gap_h_mark = np.round(2 + 24 * t + 18 * (t ** 2)).astype(np.int64)  # wider near bottom for white road dashes
+        self.gap_v = np.round(2 + 11 * t).astype(np.int64)                 # px out of SH (stays tight across horizontal curbs)
         self.mean = None   # mean Lab colour of the floor
         self.seen = None   # floor-coloured areas anywhere below the horizon, even if not reachable
         self.std = None
+        self._prev_l = None  # coarse brightness of the previous image, to follow the auto-exposure
+        self._prev_seed_l = 0.0
+        self._mismatch = 0   # consecutive images whose bottom band does not look like the floor model
+        self._seed_ok = False  # the bottom band of the previous image was the known floor
+
+    def _follow_exposure(self, l_img, seed_l):
+        """Apply the exposure jumps of the camera to the floor model.
+
+        An exposure jump changes the whole image; driving onto another surface only changes the
+        bottom. Measured on the real recordings: floor / whole image = -0.70 / -0.54 (log) for an
+        exposure jump, +1.12 / -0.02 when the nose goes over another surface."""
+        cur = np.log(l_img[::4, ::4] + 4.0)
+        if self._prev_l is not None and self.mean is not None:
+            g = float(np.median(cur - self._prev_l))
+            g_seed = math.log((seed_l + 4.0) / (self._prev_seed_l + 4.0))
+            # below 0.04 = noise and scenery going by; and the floor itself must change the same way
+            if abs(g) > 0.04 and g * g_seed > 0.0 and self._seed_ok:
+                g = math.copysign(min(abs(g), abs(g_seed)), g)
+                self.mean[0] = float(np.clip((self.mean[0] + 4.0) * math.exp(g) - 4.0, 2.0, 250.0))
+        self._prev_l, self._prev_seed_l = cur, seed_l
 
     def _seed_stats(self, lab):
         h, w = lab.shape[:2]
@@ -118,14 +220,28 @@ class FloorDetector:
         lab = cv2.cvtColor(cv2.GaussianBlur(small, (5, 5), 0), cv2.COLOR_BGR2LAB).astype(np.float32)
         med, mad = self._seed_stats(lab)
 
-        homogeneous = mad[0] < 14 and mad[1] < 4 and mad[2] < 4
+        # colour limit 5: the levels are whole numbers, so the spread goes 1.5, 3.0, 4.4, 5.9
+        homogeneous = mad[0] < 14 and mad[1] < 5 and mad[2] < 5
+        self._follow_exposure(lab[:, :, 0], float(med[0]))
+        self._seed_ok = False
         if self.mean is None:
             self.mean, self.std = med, np.maximum(mad, 1.0)
+            self._seed_ok = homogeneous
         elif homogeneous:
             d = np.abs(med - self.mean)
-            if d[0] < 45 and d[1] < 12 and d[2] < 12:      # still looks like the known floor
+            # Brightness compared as a ratio: 45 levels are a shadow on a light floor, but the whole
+            # difference between a black mat (L ~ 40) and the grey desk around it (L ~ 88).
+            ratio = abs(math.log((med[0] + 4.0) / (self.mean[0] + 4.0)))
+            if d[0] < 45 and ratio < 0.35 and d[1] < 12 and d[2] < 12:      # still looks like the known floor
                 self.mean = 0.9 * self.mean + 0.1 * med
                 self.std = 0.9 * self.std + 0.1 * np.maximum(mad, 1.0)
+                self._mismatch, self._seed_ok = 0, True
+            else:
+                # Another surface under the nose: keep the model so that the car backs off. If this
+                # lasts, the model is what is wrong (light switched, car moved by hand): learn again.
+                self._mismatch += 1
+                if self._mismatch > self.RELEARN_FRAMES and d[0] < 65 and d[1] < 12 and d[2] < 12:
+                    self.mean, self.std, self._mismatch = med, np.maximum(mad, 1.0), 0
 
         # Floor lighting varies a lot across the image, so a single colour model
         # is not enough. We therefore grow a region:
@@ -134,7 +250,8 @@ class FloorDetector:
         #   - never cross a sharp edge or a colour too far from the model
         dist = np.abs(lab - self.mean)
         strict = (dist[:, :, 0] < max(28.0, 4 * self.std[0])) & (dist[:, :, 1] < 7) & (dist[:, :, 2] < 7)
-        loose = (dist[:, :, 0] < 75) & (dist[:, :, 1] < 14) & (dist[:, :, 2] < 16)
+        l_loose = min(75.0, max(34.0, 0.75 * float(self.mean[0]) + 4.0))     # tighter on a dark floor
+        loose = (dist[:, :, 0] < l_loose) & (dist[:, :, 1] < 14) & (dist[:, :, 2] < 16)
 
         gray = lab[:, :, 0]
         gx = cv2.Sobel(gray, cv2.CV_32F, 1, 0, ksize=3)
@@ -159,10 +276,20 @@ class FloorDetector:
             for c in range(2, self.SW - 2, 4):
                 if strict[r, c] and ffseen[r + 1, c + 1] == 0:
                     cv2.floodFill(img8, ffseen, (c, r), 0, (4, 2, 2), (4, 2, 2), flags)
-        self.seen = cv2.resize((ffseen[1:-1, 1:-1] == 2).astype(np.uint8) * 255, (W, H),
-                               interpolation=cv2.INTER_NEAREST)
-        cand = (ffmask[1:-1, 1:-1] == 2).astype(np.uint8)
-        cand = cv2.morphologyEx(cand, cv2.MORPH_CLOSE, np.ones((3, 3), np.uint8))
+        seen = ffseen[1:-1, 1:-1] == 2
+        cand = ffmask[1:-1, 1:-1] == 2
+        if self.fill_markings:
+            bright = cv2.dilate((gray > self.mean[0] + 25).astype(np.uint8), np.ones((5, 5), np.uint8)) > 0
+            fillable = bright | loose
+            for region in (cand, seen):
+                for _ in range(2):
+                    # Wider bottom horizontal fill only for bright road markings (never floor-coloured camo poles).
+                    region |= (_gap_fill(region, self.gap_h_mark, axis=1) & bright) | (
+                        _gap_fill(region, self.gap_h, axis=1) & loose
+                    )
+                    region |= _gap_fill(region, self.gap_v, axis=0) & fillable
+        self.seen = cv2.resize(seen.astype(np.uint8) * 255, (W, H), interpolation=cv2.INTER_NEAREST)
+        cand = cv2.morphologyEx(cand.astype(np.uint8), cv2.MORPH_CLOSE, np.ones((3, 3), np.uint8))
 
         # A small non-floor patch completely surrounded by floor is a stain or a scratch,
         # not an obstacle: an object standing on the floor is either large in the image
@@ -311,6 +438,7 @@ class MotionEstimator:
         self.prev = None
         self.obstacles = None       # looming obstacle points of the last frame
         self.dropped = False        # True when the current frame repeats the previous one
+        self.frozen = False         # floor texture frozen by the video codec: speed not observable
         self._skip = 0              # consecutive dropped frames before the latest valid one
         self.clahe = cv2.createCLAHE(clipLimit=3.0, tileGridSize=(8, 8))
 
@@ -340,6 +468,7 @@ class MotionEstimator:
     def __call__(self, frame_bgr, floor_mask):
         """Returns (a, w, n_floor_inliers, tracks); a and w are None when unreliable."""
         self.obstacles = None
+        self.frozen = False
         gray = self.clahe.apply(cv2.cvtColor(frame_bgr, cv2.COLOR_BGR2GRAY))
         if self.prev is not None and cv2.absdiff(gray[::4, ::4], self.prev[0][::4, ::4]).mean() < 0.05:
             # Exact/near-exact duplicate frame (RTSP drop): keep self.prev so the next
@@ -364,9 +493,24 @@ class MotionEstimator:
         if len(p0) < 12:
             return None, None, 0, None
 
-        # static image => the car is stopped, even if the floor is not visible
-        if np.median(np.linalg.norm(p1 - p0, axis=1)) < 0.2:
+        # static image => the car is stopped, even if the floor is not visible.
+        # Check floor points separately from far background so static far walls don't mask slow forward floor flow.
+        disp = np.linalg.norm(p1 - p0, axis=1)
+        floor_pts = kind == 0
+        floor_static = (not floor_pts.any()) or (float(np.median(disp[floor_pts])) < 0.2)
+        moving_scene = int((~floor_pts).sum()) >= 8 and float(np.percentile(disp[~floor_pts], 75)) > 1.0
+        if float(np.percentile(disp, 85)) < 0.35 and floor_static and not moving_scene:
             return 0.0, 0.0, 0, (p0, p1, np.ones(len(p0), bool))
+
+        # On a plain dark floor the H.264 encoder skips the floor blocks: their grain stays put on
+        # screen while the background moves. That is not "speed 0": drop those points, so the
+        # yaw comes from the background and the speed is reported as unknown.
+        if moving_scene:
+            self.frozen = floor_static
+            keep = ~floor_pts | (disp > 0.5)
+            p0, p1, kind = p0[keep], p1[keep], kind[keep]
+            if len(p0) < 8:
+                return None, None, 0, None
 
         x = (p0[:, 0] - CX) / F_PX
         y = (p0[:, 1] - CY) / F_PX
@@ -397,9 +541,12 @@ class MotionEstimator:
         n = len(p0)
         inl = (wgt[:n] > 0.5) & (wgt[n:] > 0.5)
         n_floor = int((inl & on_floor).sum())
-        a = float(sol[0]) if n_floor >= 8 else None
+        a = float(sol[0]) if n_floor >= 12 and not self.frozen else None      # fewer: blurred image, biased towards 0
         w = float(sol[1]) if inl.sum() >= 12 else None
         q = float(sol[2]) if inl.sum() >= 12 else 0.0
+        # A car cannot turn on the spot: a rotation without the matching advance is a frozen floor too.
+        if a is not None and w is not None and abs(w) > 0.01 and abs(a) * CAM_HEIGHT_M < 0.6 * abs(w) * MIN_TURN_RADIUS_M:
+            a, self.frozen = None, True
 
         # ---- obstacles from looming -------------------------------------------------
         # Remove the rotation (yaw + pitch); what is left is the flow due to forward motion, which
@@ -490,6 +637,9 @@ class VehicleState:
     x: float = 0.0              # integrated odometry (m)
     y: float = 0.0
     theta: float = 0.0
+    v_meas: float | None = None  # unfiltered speed of the last image (None = not observable)
+    w_meas: float | None = None  # unfiltered yaw rate of the last image
+    measured: bool = False       # True once v_meas / w_meas are filled in by StateFilter
     path: list = field(default_factory=list)
 
     @property
@@ -502,22 +652,31 @@ class StateFilter:
     """Exponential smoothing + steering from the bicycle model: delta = atan(L*w/v)."""
 
     def __init__(self, fps, tau=0.25):
+        self.tau = float(tau)
         self.dt = 1.0 / fps
-        self.k = 1 - math.exp(-self.dt / tau)
+        self.k = 1 - math.exp(-self.dt / self.tau)
         self.s = VehicleState()
 
-    def update(self, a, w):
-        s, dt = self.s, self.dt
+    def update(self, a, w, dt: float | None = None):
+        s = self.s
+        if dt is None:
+            dt, k = self.dt, self.k
+        else:
+            dt = float(np.clip(dt, 0.005, 0.25))
+            k = 1.0 - math.exp(-dt / self.tau)
+        s.measured = True
+        s.v_meas = None if a is None else float(np.clip(a * CAM_HEIGHT_M / dt, -3, 3))
+        s.w_meas = None if w is None else float(np.clip(w / dt, -8, 8))
         if a is not None:
             v = float(np.clip(a * CAM_HEIGHT_M / dt, -3, 3))
-            s.speed += self.k * (v - s.speed)
+            s.speed += k * (v - s.speed)
         if w is not None:
-            s.yaw_rate += self.k * (float(np.clip(w / dt, -6, 6)) - s.yaw_rate)
+            s.yaw_rate += k * (float(np.clip(w / dt, -6, 6)) - s.yaw_rate)
         if abs(s.speed) > 0.08:                            # steering is not observable when stopped
             delta = math.degrees(math.atan(WHEELBASE_M * s.yaw_rate / s.speed))
-            s.steer_deg += self.k * (float(np.clip(delta, -MAX_STEER_DEG, MAX_STEER_DEG)) - s.steer_deg)
+            s.steer_deg += k * (float(np.clip(delta, -MAX_STEER_DEG, MAX_STEER_DEG)) - s.steer_deg)
         else:
-            s.steer_deg *= 1 - self.k / 2
+            s.steer_deg *= 1 - k / 2
         s.theta += s.yaw_rate * dt
         s.x += s.speed * math.cos(s.theta) * dt
         s.y += s.speed * math.sin(s.theta) * dt
