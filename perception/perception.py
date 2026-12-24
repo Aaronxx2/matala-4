@@ -21,6 +21,7 @@ import csv
 from datetime import datetime
 import json
 import math
+from collections import deque
 from dataclasses import dataclass, field
 from pathlib import Path
 
@@ -65,8 +66,13 @@ def load_calib_flat(calib_path: str | Path) -> dict:
             out["mps_per_throttle_unit"] = thr["mps_per_throttle_unit"]
         if "throttle_deadzone_bytes" in thr and "throttle_deadzone" not in out:
             out["throttle_deadzone"] = thr["throttle_deadzone_bytes"]
+        for k in ("flow_speed_ok", "motor_acc_rate", "motor_brake_tau_s"):
+            if k in thr:
+                out.setdefault(k, thr[k])
     st = raw.get("steering")
     if isinstance(st, dict):
+        if st.get("map"):                         # measured [[byte offset, wheel angle], ...], sorted
+            out.setdefault("steer_map", sorted(st["map"]))
         if "steer_deadzone_bytes" in st:
             out.setdefault("steer_deadzone_bytes", st["steer_deadzone_bytes"])
         trim = st.get("straight_trim")
@@ -639,6 +645,7 @@ class VehicleState:
     theta: float = 0.0
     v_meas: float | None = None  # unfiltered speed of the last image (None = not observable)
     w_meas: float | None = None  # unfiltered yaw rate of the last image
+    still: bool | None = None    # StillDetector: True = nothing moved for 0.6 s, None = not known
     measured: bool = False       # True once v_meas / w_meas are filled in by StateFilter
     path: list = field(default_factory=list)
 
@@ -646,6 +653,32 @@ class VehicleState:
     def steer_byte(self) -> int:
         """Equivalent steering byte (0x80 = centre, smaller = left)."""
         return int(round(np.clip(128 - self.steer_deg / MAX_STEER_DEG * 64, 0x40, 0xC0)))
+
+
+class StillDetector:
+    """Is the car really at rest? Compares the image with the one 0.6 s earlier, brightness removed.
+
+    Measured on the real car against its true position: mean difference 0.2-0.9 when it is stuck with the
+    motor on, above 3 when it drives. The speed read from the floor reads ~0 in both cases."""
+
+    SPAN_S, LIMIT = 0.6, 1.5
+
+    def __init__(self):
+        self.hist: deque[tuple[float, np.ndarray]] = deque()
+        self.t = 0.0
+
+    def __call__(self, frame_bgr, dt: float) -> bool | None:
+        self.t += float(dt)
+        small = cv2.resize(cv2.cvtColor(frame_bgr, cv2.COLOR_BGR2GRAY), (120, 68), interpolation=cv2.INTER_AREA)
+        small = cv2.GaussianBlur(small.astype(np.float32), (0, 0), 1.0)
+        self.hist.append((self.t, small))
+        while len(self.hist) > 1 and self.hist[1][0] <= self.t - self.SPAN_S:
+            self.hist.popleft()
+        t_old, old = self.hist[0]
+        if self.t - t_old < 0.9 * self.SPAN_S:
+            return None
+        gain = float(np.median(small)) / max(float(np.median(old)), 1.0)
+        return float(np.abs(small - gain * old).mean()) < self.LIMIT
 
 
 class StateFilter:

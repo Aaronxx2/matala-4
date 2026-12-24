@@ -337,7 +337,12 @@ class Autopilot:
         no_reverse=False,
         left_lock_deg=LEFT_LOCK_DEG,
         right_lock_deg=RIGHT_LOCK_DEG,
+        acc_rate=PRED_K_ACC,
+        brake_tau=PRED_BRAKE_TAU,
+        flow_speed=True,
     ):
+        """`acc_rate`, `brake_tau`: motor response measured on the car (1/s, s). `flow_speed`: False when the speed read from the picture is useless (real car: 0.01-0.03 for a true 0.25 m/s): the speed then
+        comes from the commands and from the yaw rate in bends, and "stuck" from `state.still`."""
         self.fps = fps
         self.stop_m = stop_m
         self.planner = planner      # "arcs" or "disparity"
@@ -348,6 +353,8 @@ class Autopilot:
         self.latency_s = max(0.0, float(latency_ms) / 1000.0)
         self._delay_frames = max(0, int(round(self.latency_s * fps)))
         self.left_lock_deg, self.right_lock_deg = float(left_lock_deg), float(right_lock_deg)
+        self.acc_rate, self.brake_tau = float(acc_rate), max(0.02, float(brake_tau))
+        self.flow_speed = bool(flow_speed)
         # Commands sent but not visible yet in the delayed image: (steer_deg, speed_mps), and their durations.
         self._cmd_hist: deque[tuple[float, float]] = deque(maxlen=max(1, self._delay_frames + 4))
         self._dt_hist: deque[float] = deque(maxlen=max(1, self._delay_frames + 4))
@@ -397,9 +404,9 @@ class Autopilot:
         dn = d_deg / MAX_STEER_DEG
         vt = cmd_v * self.speed_gain * (1.0 - PRED_SCRUB * dn * dn)
         if abs(vt) >= abs(v) and vt * v >= 0.0:
-            v += float(np.clip(PRED_K_ACC * (vt - v), -1.5, 1.5)) * dt
+            v += float(np.clip(self.acc_rate * (vt - v), -1.5, 1.5)) * dt
         else:
-            v += (vt - v) * min(dt / PRED_BRAKE_TAU, 1.0)
+            v += (vt - v) * min(dt / self.brake_tau, 1.0)
         return v, d_deg
 
     def _observe(self, state, dropped):
@@ -421,7 +428,7 @@ class Autopilot:
         v, d = self._obs_v, self._obs_d
         bend = abs(math.tan(math.radians(d))) / (WHEELBASE_M * (1.0 + PRED_UNDERSTEER * v * v))
         e_v, k_v = None, 0.0
-        if state.v_meas is not None:
+        if state.v_meas is not None and self.flow_speed:
             # Blur and blocks skipped by the codec only ever pull the flow towards 0 (above 1.2 m/s it reads
             # 10-50 % of the real speed). Far too low = ignored, unless it lasts: then the car did slow down.
             low = v > 0.3 and state.v_meas < 0.7 * v - 0.05
@@ -686,7 +693,9 @@ class Autopilot:
             just_recovered = (self.frame - self.last_recovery) <= (self._delay_frames + int(0.4 * self.fps))
             cmd_fwd = self._last_thr > THR_STOP
             # Unknown speed (plain floor) with a moving picture = not stuck.
-            if state.measured:
+            if not self.flow_speed:
+                still, unknown = state.still is True, state.still is None
+            elif state.measured:
                 still = state.v_meas is not None and abs(state.v_meas) < 0.05
                 unknown = state.v_meas is None and abs(state.w_meas or 0.0) < 0.15
             else:
@@ -695,6 +704,8 @@ class Autopilot:
                 self.stuck = 0
             elif not unknown:                                       # unknown: neither proof, keep the count
                 self.stuck = self.stuck + 1 if still else 0
+                if still and not self.flow_speed:                   # `still` already stands for 0.6 s at rest
+                    self.stuck = max(self.stuck, int(0.5 * self.fps))
         # Off the drivable area (on the border line or the grass beside the track):
         # no floor is reachable from the car, so every arc is blocked and reversing
         # does not help. Once two recoveries in a row have failed, and if floor is
@@ -916,12 +927,18 @@ class Autopilot:
                 cv2.polylines(img, [pts], False, (255, 0, 255) if chosen else (255, 255, 255), 3 if chosen else 1)
 
 
-def steer_to_car(steer_byte: int, span: int | None = None, deadzone: int = 0) -> int:
+def steer_to_car(steer_byte: int, span: int | None = None, deadzone: int = 0, steer_map=None,
+                 left_lock_deg: float = LEFT_LOCK_DEG, right_lock_deg: float = RIGHT_LOCK_DEG) -> int:
     """Pilot steering byte (128 +- 64 = full lock) -> byte for the real servo.
 
     `span`: bytes from the centre to the mechanical stop; `deadzone`: bytes around the centre that do
-    not move the wheels (measured on the car: 74 and 16). Without a measured span: unchanged."""
+    not move the wheels (measured on the car: 74 and 16). Without a measured span: unchanged.
+    `steer_map`: measured [[byte offset, wheel angle], ...] (both > 0 = right), used instead of the two others."""
     sn = (int(steer_byte) - 128) / 64.0
+    if steer_map:
+        off, deg = np.asarray(steer_map, float).T
+        want = sn * (left_lock_deg if sn < 0 else right_lock_deg)
+        return int(round(np.clip(128 + np.interp(want, deg, off), 0, 255)))
     if span is None:
         return int(steer_byte)
     if abs(sn) < 0.02:

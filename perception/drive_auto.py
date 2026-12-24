@@ -47,6 +47,7 @@ from perception import (
     MotionEstimator,
     ObstacleFusion,
     StateFilter,
+    StillDetector,
     draw_lane_and_controls,
     draw_overlay,
     lane_centerline,
@@ -148,10 +149,15 @@ def main() -> None:
     sock = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
 
     undistort = CameraUndistorter(args.fisheye, args.calib)
-    latency_ms = float(args.latency_ms) if args.latency_ms is not None else float(calib_cfg.get("latency_ms", 130.0))
+    latency_ms = float(args.latency_ms) if args.latency_ms is not None else float(
+        calib_cfg.get("loop_delay_ms", calib_cfg.get("latency_ms", 130.0)))
+    steer_map = calib_cfg.get("steer_map")
+    left_lock = float(calib_cfg.get("max_steer_left_deg", LEFT_LOCK_DEG))
+    right_lock = float(calib_cfg.get("max_steer_right_deg", RIGHT_LOCK_DEG))
     floor = FloorDetector()
     motion = MotionEstimator()
     filt = StateFilter(fps)
+    at_rest = StillDetector()
     fuse = ObstacleFusion()
     pilot = Autopilot(
         fps=fps,
@@ -162,8 +168,11 @@ def main() -> None:
         mps_per_unit=float(calib_cfg.get("mps_per_throttle_unit", MPS_PER_THROTTLE_UNIT)),
         throttle_deadzone=float(calib_cfg.get("throttle_deadzone", THROTTLE_DEADZONE)),
         no_reverse=args.no_reverse,
-        left_lock_deg=float(calib_cfg.get("max_steer_left_deg", LEFT_LOCK_DEG)),
-        right_lock_deg=float(calib_cfg.get("max_steer_right_deg", RIGHT_LOCK_DEG)),
+        left_lock_deg=left_lock,
+        right_lock_deg=right_lock,
+        flow_speed=bool(calib_cfg.get("flow_speed_ok", True)),
+        **{k: float(calib_cfg[c]) for k, c in (("acc_rate", "motor_acc_rate"), ("brake_tau", "motor_brake_tau_s"))
+           if c in calib_cfg},
     )
     steer_span = int(calib_cfg["steer_span_bytes"]) if "steer_span_bytes" in calib_cfg else None
     steer_dz = int(calib_cfg.get("steer_deadzone_bytes", 16))
@@ -218,6 +227,7 @@ def main() -> None:
                 a, w, _, tracks = motion(frame, mask)
                 mask, boundary = fuse(mask, boundary, motion.obstacles)
                 state = filt.update(a, w, dt=dt)
+                state.still = at_rest(raw_resized, dt or 1.0 / fps)
                 if auto_mode:
                     auto_steer, auto_thr = pilot.decide(mask, boundary, state, floor.seen, dropped=motion.dropped, dt=dt)
                 else:
@@ -271,7 +281,7 @@ def main() -> None:
 
             # Enforce 20 Hz UDP heartbeat regardless of frame rate.
             if now - last_send >= HEARTBEAT_INTERVAL_S:
-                out_steer = steer_to_car(cmd_steer, steer_span, steer_dz) if auto_mode else cmd_steer
+                out_steer = steer_to_car(cmd_steer, steer_span, steer_dz, steer_map, left_lock, right_lock) if auto_mode else cmd_steer
                 send_drive(sock, args.ip, args.port, out_steer, cmd_thr)
                 last_send = now
 

@@ -42,6 +42,7 @@ from perception import (
     MotionEstimator,
     ObstacleFusion,
     StateFilter,
+    StillDetector,
     VehicleState,
     draw_lane_and_controls,
     lane_centerline,
@@ -365,6 +366,43 @@ class TestRealRecordingsUnit(unittest.TestCase):
         self.assertEqual((steer_to_car(64, 74, 16), steer_to_car(192, 74, 16)), (54, 202))
         self.assertGreater(steer_to_car(134, 74, 16), 128 + 16, "a small correction must leave the deadzone")
         self.assertEqual(steer_to_car(100), 100)                     # no measured span: unchanged
+
+    def test_measured_steering_map(self):
+        """The real car turns twice as much to the right as to the left: the map must give the angle asked for."""
+        steer_map = [[-74, -10.5], [-43, -5.8], [0, 1.2], [14, 5.4], [43, 15.2], [74, 27.3]]
+        off, deg = np.array(steer_map).T
+        for want in (-9.0, -4.0, 0.0, 4.0, 12.0, 25.0):              # > 0 = right
+            byte = 128 + want / (10.5 if want < 0 else 27.3) * 64
+            car = steer_to_car(round(byte), 74, 16, steer_map, 10.5, 27.3)
+            self.assertAlmostEqual(float(np.interp(car - 128, off, deg)), want, delta=0.5)
+
+    def test_still_detector(self):
+        """Motor on, floor reading 0 m/s: only the picture tells a stuck car from a moving one."""
+        rng = np.random.default_rng(0)
+        room = cv2.GaussianBlur(rng.integers(0, 255, (H, W * 2, 3), np.uint8), (0, 0), 12)
+        room = cv2.normalize(room, None, 0, 255, cv2.NORM_MINMAX)
+        for px_per_frame, expected in ((0, True), (6, False)):
+            det = StillDetector()
+            for i in range(30):
+                img = room[:, i * px_per_frame:i * px_per_frame + W].astype(np.float32) * (1 + 0.004 * i)   # exposure drifts
+                still = det(np.clip(img + rng.normal(0, 3, img.shape), 0, 255).astype(np.uint8), 0.04)
+                if i < 10:
+                    self.assertIsNone(still)
+            self.assertEqual(still, expected)
+
+    def test_useless_flow_speed_is_ignored(self):
+        """flow_speed=False: a picture that always reads 0 m/s must not pull the model down."""
+        speeds = []
+        for flow in (True, False):
+            pilot = Autopilot(25.0, latency_ms=175.0, flow_speed=flow)
+            state = VehicleState(measured=True, v_meas=0.0, w_meas=0.0, still=False)
+            for _ in range(60):
+                pilot._observe(state, False)
+                pilot._cmd_hist.append((0.0, 0.25))
+                pilot._dt_hist.append(0.04)
+            speeds.append(pilot._obs_v)
+        self.assertLess(speeds[0], 0.20)
+        self.assertAlmostEqual(speeds[1], 0.25, delta=0.02)
 
 
 class TestPhysicsBridgeUnit(unittest.TestCase):
