@@ -1,0 +1,175 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#232b40">
+<title>The Amazing Race</title>
+<style>
+  /* Colours of the play-mat circuit: asphalt, kerb, lane line, mat border, grass. */
+  :root { --asphalt: #232b40; --road: #313b55; --kerb: #d9342b; --line: #ffd84a; --mat: #a9c3c6; --grass: #2c8f55; --chalk: #f7f8f4; }
+  * { box-sizing: border-box; margin: 0; }
+  [hidden] { display: none !important; }
+  html, body { height: 100%; }
+  body { background: var(--asphalt); color: var(--chalk); display: flex; flex-direction: column;
+         font: 400 1.0625rem/1.4 "Avenir Next", "Segoe UI Variable Text", Roboto, "Segoe UI", sans-serif;
+         padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left); }
+  .view { background: #10141f; }
+  .view img { display: block; width: 100%; aspect-ratio: 16 / 9; object-fit: contain; }
+
+  /* The kerb is the clock: it shortens as the time runs out. */
+  .kerb { height: 1.125rem; background: var(--road); }
+  .kerb i { display: block; height: 100%; width: 100%; transition: width .4s linear;
+            background: repeating-linear-gradient(90deg, var(--kerb) 0 1.75rem, var(--chalk) 1.75rem 3.5rem); }
+
+  main { flex: 1; display: flex; flex-direction: column; gap: 1.125rem; padding: 1.125rem 1.25rem 1.25rem; width: 100%; max-width: 34rem; margin: 0 auto; }
+  .clock { display: flex; align-items: center; justify-content: space-between; gap: 1rem; }
+  .clock output { font: 700 5.5rem/.9 "Avenir Next Condensed", "Roboto Condensed", "Bahnschrift SemiCondensed", "Arial Narrow", sans-serif;
+                  font-variant-numeric: tabular-nums; letter-spacing: -.02em; }
+  .clock svg { width: 5.5rem; height: 5.5rem; flex: none; transition: transform .15s linear; }
+  dl { display: flex; flex-wrap: wrap; gap: .25rem 1.75rem; }
+  dl div { display: flex; gap: .5rem; align-items: baseline; }
+  dt { color: var(--mat); }
+  dd { font-weight: 700; font-size: 1.25rem; font-variant-numeric: tabular-nums; }
+  #message { min-height: 1.4em; color: var(--line); }
+
+  fieldset { border: 0; padding: 0; display: flex; gap: .5rem; margin-top: auto; }
+  fieldset label { flex: 1; position: relative; }
+  fieldset input { position: absolute; opacity: 0; inset: 0; width: 100%; height: 100%; cursor: pointer; }
+  fieldset span { display: block; text-align: center; padding: .7rem 0; border-radius: .5rem; background: var(--road); font-weight: 600; }
+  fieldset input:checked + span { background: var(--chalk); color: var(--asphalt); }
+  fieldset:disabled { opacity: .45; }
+
+  button { font: inherit; font-size: 1.5rem; font-weight: 700; color: #fff; background: var(--grass); border: 0; border-radius: .75rem;
+           min-height: 5rem; cursor: pointer; touch-action: manipulation; }
+  button.stop { background: var(--kerb); }
+  button:disabled { background: var(--road); color: var(--mat); cursor: default; }
+  :focus-visible, input:focus-visible + span { outline: 3px solid var(--line); outline-offset: 3px; }
+
+  .modes { display: flex; gap: 1.5rem; margin: 0; }
+  .modes span { padding: .25rem 0 .375rem; border-radius: 0; background: none; color: var(--mat); font-size: 1.25rem; border-bottom: 4px solid transparent; }
+  .modes label { flex: none; }
+  .modes input:checked + span { background: none; color: var(--chalk); border-color: var(--line); }
+
+  .pad { display: flex; justify-content: space-between; gap: 1.5rem; margin-top: auto; }
+  .pad div { flex: 1; display: flex; gap: .625rem; }
+  .pad .fb { flex-direction: column-reverse; }
+  .pad button { flex: 1; min-height: 5.25rem; background: var(--road); touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
+  .pad .lr button { min-height: 11.125rem; }
+  .pad button.held { background: var(--line); color: var(--asphalt); }
+  .pad svg { width: 2.5rem; height: 2.5rem; pointer-events: none; }
+
+  .phone { display: flex; align-items: center; gap: 1rem; }
+  .phone img { width: 8.5rem; image-rendering: pixelated; border-radius: .375rem; }
+
+  @media (min-width: 46rem), (orientation: landscape) and (max-height: 32rem) {
+    body { flex-direction: row; align-items: stretch; }
+    .view { flex: 1.7; display: flex; flex-direction: column; justify-content: center; min-width: 0; }
+    main { flex: 1; min-width: 17rem; overflow: auto; }
+  }
+  @media (max-height: 32rem) { .clock output { font-size: 3.5rem; } .clock svg { width: 3.5rem; height: 3.5rem; } main { gap: .625rem; padding-block: .75rem; } button { min-height: 3.5rem; } .pad button { min-height: 3.25rem; } .pad .lr button { min-height: 7.125rem; } }
+  @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
+</style>
+</head>
+<body>
+<div class="view">
+  <img id="video" alt="Live view from the car">
+  <div class="kerb"><i id="kerb"></i></div>
+</div>
+<main>
+  <fieldset class="modes" id="modes" aria-label="Who drives">
+    <label><input type="radio" name="m" value="race" checked><span>Race</span></label>
+    <label><input type="radio" name="m" value="drive"><span>Drive</span></label>
+  </fieldset>
+  <div class="clock">
+    <output id="left" aria-label="Seconds left">60.0</output>
+    <svg id="wheelIcon" viewBox="0 0 100 100" aria-hidden="true" fill="none" stroke="#f7f8f4" stroke-width="9">
+      <circle cx="50" cy="50" r="41"/><path d="M50 50V91M50 50L12 38M50 50L88 38" stroke-width="8"/><path d="M50 4v13" stroke="#ffd84a" stroke-width="10"/>
+    </svg>
+  </div>
+  <dl>
+    <div><dt>Wheel</dt><dd id="wheel">50%</dd></div>
+    <div><dt>Speed</dt><dd id="speed">0%</dd></div>
+    <div id="lapsBox" hidden><dt>Laps</dt><dd id="laps">0</dd></div>
+    <div id="offBox" hidden><dt>Off track</dt><dd id="off">0 s</dd></div>
+  </dl>
+  <p id="message" role="status">Connecting</p>
+  <div class="phone" id="phone" hidden><img id="qr" alt="QR code of this page"><p>Scan with a phone on the same network to run the race from there.</p></div>
+  <fieldset id="durations" aria-label="Length of the race">
+    <label><input type="radio" name="s" value="15"><span>15 s</span></label>
+    <label><input type="radio" name="s" value="30"><span>30 s</span></label>
+    <label><input type="radio" name="s" value="60" checked><span>60 s</span></label>
+  </fieldset>
+  <button id="go" disabled>Start race</button>
+  <div class="pad" id="pad" hidden>
+    <div class="lr">
+      <button data-x="-1" aria-label="Left"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M16 4 6 12l10 8z"/></svg></button>
+      <button data-x="1" aria-label="Right"><svg viewBox="0 0 24 24" fill="currentColor"><path d="m8 4 10 8-10 8z"/></svg></button>
+    </div>
+    <div class="fb">
+      <button data-y="-1" aria-label="Backward"><svg viewBox="0 0 24 24" fill="currentColor"><path d="m4 8 8 10 8-10z"/></svg></button>
+      <button data-y="1" aria-label="Forward"><svg viewBox="0 0 24 24" fill="currentColor"><path d="m4 16 8-10 8 10z"/></svg></button>
+    </div>
+  </div>
+</main>
+<script>
+  const $ = id => document.getElementById(id), key = new URLSearchParams(location.search).get("k") || "";
+  const url = (path, extra = "") => `${path}?k=${encodeURIComponent(key)}${extra}`;
+  const chosen = () => +document.querySelector("input[name=s]:checked").value;
+  const byHand = () => document.querySelector("input[name=m]:checked").value === "drive";
+  let running = false, raced = false;
+
+  $("video").src = url("/video");
+  if (["localhost", "127.0.0.1"].includes(location.hostname)) { $("qr").src = url("/qr.png"); $("phone").hidden = false; }
+
+  function show(s) {
+    if (running && !s.running) raced = true;
+    if (s.running) raced = false;
+    running = s.running;
+    const total = running || raced ? s.seconds : chosen(), left = running || raced ? s.left : total;
+    $("left").textContent = left.toFixed(1);
+    $("kerb").style.width = byHand() ? "100%" : 100 * left / total + "%";
+    $("wheel").textContent = s.wheel + "%";
+    $("speed").textContent = s.speed + "%";
+    $("wheelIcon").style.transform = `rotate(${(s.wheel - 50) * 1.8}deg)`;
+    $("lapsBox").hidden = $("offBox").hidden = s.laps === null || byHand();
+    if (s.laps !== null) { $("laps").textContent = s.laps.toFixed(2); $("off").textContent = s.off_track + " s"; }
+    $("message").textContent = byHand() && s.message === "Ready to race" ? "Hold the buttons to drive" : s.message;
+    $("durations").disabled = $("modes").disabled = running;
+    $("durations").hidden = $("go").hidden = $("left").hidden = byHand();
+    $("pad").hidden = !byHand();
+    $("go").disabled = !running && !s.ready;
+    $("go").textContent = running ? "Stop" : "Start race";
+    $("go").classList.toggle("stop", running);
+  }
+  async function poll() {
+    try { show(await (await fetch(url("/state"), { signal: AbortSignal.timeout(2000) })).json()); }
+    catch { $("message").textContent = "Computer not reachable. The car stops by itself."; $("go").disabled = true; }
+    setTimeout(poll, 300);
+  }
+  $("go").onclick = () => fetch(running ? url("/stop") : url("/start", "&s=" + chosen()), { method: "POST" }).catch(() => {});
+  $("durations").onchange = () => { raced = false; };
+
+  // Drive: the command is repeated while a button is held; the car stops 0.4 s after the last one.
+  const held = new Set(), keys = { ArrowLeft: "[data-x='-1']", ArrowRight: "[data-x='1']", ArrowUp: "[data-y='1']", ArrowDown: "[data-y='-1']" };
+  const axis = a => [...held].reduce((sum, b) => sum + +(b.dataset[a] || 0), 0);
+  const send = () => fetch(url("/drive", `&x=${axis("x")}&y=${axis("y")}`), { method: "POST" }).catch(() => {});
+  function hold(button, on) {
+    if (held.has(button) === on) return;
+    on ? held.add(button) : held.delete(button);
+    button.classList.toggle("held", on);
+    send();
+  }
+  for (const b of $("pad").querySelectorAll("button")) {
+    b.onpointerdown = e => { b.setPointerCapture(e.pointerId); hold(b, true); };
+    b.onpointerup = b.onpointercancel = b.onlostpointercapture = () => hold(b, false);
+    b.oncontextmenu = e => e.preventDefault();
+  }
+  for (const [type, on] of [["keydown", true], ["keyup", false]])
+    addEventListener(type, e => { if (byHand() && !running && keys[e.key]) { e.preventDefault(); hold($("pad").querySelector(keys[e.key]), on); } });
+  addEventListener("blur", () => [...held].forEach(b => hold(b, false)));
+  setInterval(() => { if (held.size) send(); }, 120);
+  poll();
+</script>
+</body>
+</html>

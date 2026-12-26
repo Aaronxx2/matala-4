@@ -14,6 +14,7 @@ import os
 import sys
 import tempfile
 import unittest
+from unittest import mock
 
 import cv2
 import numpy as np
@@ -49,6 +50,7 @@ from perception import (
     timestamped_path,
 )
 from simulator import CarSim, DEFAULT_FISHEYE, DEFAULT_LATENCY_MS
+import web_app
 
 RUN_INTEGRATION = os.environ.get("RUN_INTEGRATION", "").lower() in ("1", "true", "yes")
 
@@ -438,6 +440,49 @@ class TestCarDriverUnit(unittest.TestCase):
         self.assertLess(min(thr), 128)                                                    # ... and it backs out
         car.engage()
         self.assertEqual((car.low_floor, car.pilot.recoveries, car.v_cmd), (0, 0, 0.0))
+
+
+class TestWebAppUnit(unittest.TestCase):
+    """The phone app (web_app.py): who may drive, and when the car has to stop."""
+
+    def setUp(self):
+        self.now = 100.0
+        patch = mock.patch.object(web_app.time, "perf_counter", lambda: self.now)
+        patch.start()
+        self.addCleanup(patch.stop)
+        self.race = web_app.Race(record=False)
+        self.race.set_ready(True, "Ready to race")
+
+    def test_race_stops_when_time_is_up_or_the_phone_is_gone(self):
+        self.assertFalse(self.race.start(999))
+        self.assertTrue(self.race.start(15))
+        self.assertFalse(self.race.start(15))                    # already racing
+        self.now += 2.0
+        self.race.tick(2.0)
+        self.assertTrue(self.race.running)
+        self.now += 1.0                                          # 3 s without any news from the phone
+        self.race.tick(3.0)
+        self.assertFalse(self.race.running)
+        self.race.start(15)
+        self.race.tick(15.0)
+        self.assertEqual((self.race.running, self.race.state()["message"]), (False, "Time is up"))
+
+    def test_no_human_in_the_loop_during_a_race(self):
+        self.assertTrue(self.race.drive(-3.0, 1.0))
+        self.assertEqual(self.race.by_hand(), (-1.0, 1.0))
+        self.now += 0.5                                          # button released, or phone gone
+        self.assertIsNone(self.race.by_hand())
+        self.race.drive(1.0, 1.0)
+        self.race.start(15)
+        self.assertIsNone(self.race.by_hand())
+        self.assertFalse(self.race.drive(1.0, 1.0))
+
+    def test_page_needs_no_internet(self):
+        page = (web_app.HERE / "web_app.html").read_text(encoding="utf-8")
+        self.assertNotIn("http", page)
+        url = "http://192.168.1.20:8000/?k=AbC_12-x"
+        image = cv2.imdecode(np.frombuffer(web_app.qr_png(url), np.uint8), cv2.IMREAD_COLOR)
+        self.assertEqual(cv2.QRCodeDetector().detectAndDecode(image)[0], url)
 
 
 class TestPhysicsBridgeUnit(unittest.TestCase):
