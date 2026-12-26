@@ -85,7 +85,7 @@ on seeds never used for tuning (`--seeds 4 --first-seed 10 --seconds 20`). `+4` 
 
 Reading notes:
 - `desk`: the old pilot was faster because it drove off the mat. The new one stays on it, but manoeuvres a lot (31 % of the time in reverse).
-- `tapis` (old, smaller version of the mat): the corners are tighter than the turning circle of the car, so this world is **not solved**.
+- `tapis` (old, smaller version of the mat): the corners are tighter than the turning circle of the car, so this pilot does not solve it. See 3.7 for the pilot that does.
 - Contacts left (`lab`, `lab-camo`): obstacles or walls of the same colour as the floor, which the camera cannot tell apart.
 - The size of the `desk` mat (90 x 40 cm) is assumed, not measured. A first short run on the physical car (8 s at reduced throttle, 2026-12-23) stopped at the mat edges and in front of a box, and turned back each time; see 3.6 for the final version.
 
@@ -138,7 +138,7 @@ A longer run on the same mat, `--race-seconds 60` with the default throttle limi
 Not tested yet: laps of a painted circuit with the physical car (no circuit was available). The recordings of these runs were made in a private room and are not published.
 
 
-### 3.7 The Class Play Mat: Realistic Simulator, Lap Not Solved Yet
+### 3.7 The Class Play Mat: Realistic Simulator and Pilot for Narrow Roads
 `CarSim("tapis", real_car=True)` is a copy of the track of the course. In the app: `python web_app.py --sim tapis`.
 
 | Part | Source |
@@ -147,7 +147,9 @@ Not tested yet: laps of a painted circuit with the physical car (no circuit was 
 | Colors | Matched to a class video taken by a car on this mat |
 | Size: 0.92 x 1.33 m (+/- 0.06 m), 15 cm between the kerbs, 4.93 m per lap | Same video: 18 pictures located on the photo, with the lens 3.3 cm above the floor. **Not checked with a ruler** |
 | Lens | Measured calibration of our car, the one that the driving program corrects |
-| Steering, speed, acceleration, braking, delay | Measurements of our car (3.5) |
+| Steering, speed, acceleration, braking, delay | Measurements of our car (3.5); battery and steering change with the seed |
+| Tilt of the camera | Changes with the seed: pitch -0.5 to -3.5 degrees, roll -2 to 2, see below |
+| Computing time | Commands act 40 ms later |
 | Lap count | Followed along the road: a shortcut over a kerb does not count |
 
 Checks:
@@ -158,21 +160,35 @@ Checks:
 
 The class video shows people, so it is not published. An earlier version of this world was too small (0.70 m wide): the `tapis` results of 3.4 come from it.
 
-**Result of the final program, 60 s in the direction of the arrows, 6 seeds:**
+**Why the first pilot failed (0 lap out of 6, 12-64 % of the time out of the lane).** `autopilot.py` was made for wide tracks. It takes the chequered line for an obstacle, goes where there is room, so it crosses the thin line between two stretches of road, and it cannot turn left here: the road leaves about 15 cm of radius in a U-turn and the car needs 21.6 cm.
 
-| Best progress | Full laps | Time out of the lane | Time on the wrong stretch of road |
-| :---: | :---: | :---: | :---: |
-| 0.27-0.51 lap | **0 / 6** | 12-64 % | 0-59 % |
+**The pilot for narrow roads** (`ground_map.py`, `lane_pilot.py`). It knows the car, not the track:
+1. **Draw the ground.** Each image is flattened into a view from above and matched with the drawing made so far. This gives the position of the car, then the drawing is completed. The areas that the video did not send again are used with care.
+2. **Read the road.** Colored areas and long lines are borders. Small marks on the road (dashes, arrows) and the chequered line are not.
+3. **Know the way.** A virtual wall follows the car, 10 cm behind it, across the road. The goal is the farthest visible road on the other side, so the car cannot leave in the wrong direction.
+4. **Choose the moves.** From the place where the car will be when the command acts, up to 11 short arcs are chained, forward and reverse, with the real steering angles. The 260 best sequences are kept at each step. Reversing with the wheels to the right turns the nose to the left with the small radius (7.75 cm): this is how the left hairpins are passed.
+5. **Learn while driving:** battery, steering, and how the camera leans.
 
-Three separate reasons:
-1. **The chequered start line looks like an obstacle.** The car may stop, reverse and leave in the wrong direction (on a mat 1.00 m wide, none of the 3 runs moved forward).
-2. **The pilot does not know the route.** It goes where there is room, crosses the thin line between two stretches of road and leaves in the wrong direction.
-3. **The car turns too wide to the left.** The road leaves about 15 cm of radius in a U-turn and the car needs 21.6 cm, so a left hairpin needs forward and reverse moves.
+**The camera leans, and it matters.** On the recordings of 3.5, where the true position is known, the camera pitch was about -1.3 degrees on one surface and -4 on another. With an error of 1.3 degrees of pitch and 1.9 of roll, the pilot did **0 lap out of 8**. It now compares two views of the same ground taken about 8 cm apart, and corrects the tilt. In the simulator the error left is about 0.5 degree.
 
-Next step before the race in class: accept the chequered line, give the pilot the map of the mat, keep track of the position of the car on it, and plan the left hairpins as several moves. Locating the camera on the map already works on the class video, but not in real time yet.
+**Results, 60 s at most, one lap in the direction of the arrows. Every seed is another car (battery, steering, camera):**
+
+| Case | Full lap in under 60 s | Never out of the lane | Time of the lap |
+| :--- | :---: | :---: | :---: |
+| **Class mat, first run of the car** | **15 / 16** | 14 / 16 | 33-50 s, average 42 s |
+| One image in five lost | 7 / 8 | 8 / 8 | 30-54 s |
+| Mat 0.98 m wide instead of 0.92 | 6 / 6 | 5 / 6 | 27-42 s |
+| Mat 0.86 m wide | 5 / 6 | 4 / 6 | 32-60 s |
+
+The 16th car had done 96 % of the lap after 60 s. When a car leaves the lane, it is by a corner, for 0.3 s at most in the first case. The seeds of the first line were also used to develop the pilot, so expect a little less with a new car. Computing: 34 ms per image on our laptop, display included (40 ms available).
+
+**On real images** (recordings of 3.5, true position known): on a tiled floor (44 runs), the distance read on the ground is 0.82 times the true one with the tilt found by the program, 0.55 without it; the rotation is read 11-16 % too small. On a plain mouse mat (42 runs), with nothing to look at but objects beyond it, the tilt found is wrong (distance 1.35 times the true one, 0.80 without the correction). So this pilot needs a flat floor with patterns, like the class mat: use `--wide` elsewhere.
+
+**Not done yet:** a run of the real car on the real mat (we do not have the mat). To check there first: the width of the mat (0.92 m expected), and that the car stays in the lane during a first run of 30 s.
 
 ## 4. Conclusion (To Do #11)
-The framework runs from the video to the wheels in real time, in the simulator and on the real car. The minimum of **Ex4 — The Amazing Race**, one full lap, is reached on wide simulated tracks but **not yet on the class play mat** (3.7):
+The framework runs from the video to the wheels in real time, in the simulator and on the real car. The minimum of **Ex4 — The Amazing Race**, one full lap in one minute, is reached in the simulator, on wide tracks and on a copy of the class play mat. It is **not proven yet with the real car on the real mat** (3.7):
+- **Class play mat in simulation:** 15 simulated cars out of 16 do the full lap in under 60 s, without a map of the track.
 - **Wide tracks in simulation:** Completes **4.18 clean laps in 60 seconds** on the hardened `track` simulator (`0` collisions, `0` off-track, `0` reverses) and completes full technical circuits like **Monaco** (`63.6 m` lap) without leaving the lane.
 - **Real-time on real footage:** Runs at **~50 FPS on CPU** (`~20 ms/frame`) on the real FPV car video, producing the yellow lane centerline, `Wheel %` / `Speed %` HUD, and full timestamped `time,frame,wheel,speed` logs.
 - **Ready for live TA deployment:** Our car is measured (3.5) and has driven by itself on a mat (3.6). `drive_auto.py --race-seconds 60 --record-prefix outputs/race` starts a live race with full safety interlocks (manual standby, instant emergency stop, RTSP watchdog) and complete race recording.

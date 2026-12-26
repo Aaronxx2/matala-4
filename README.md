@@ -25,11 +25,12 @@ It is hard because the picture arrives about 0.18 s late, the car has no other s
 | Autonomous laps in the simulator, on wide tracks (45-55 cm) | Done, see the results below |
 | Real car driving by itself | Done on a plain mat (5 x 15 s and 1 x 60 s) |
 | Phone app | Done, tested with the simulator and with recorded video |
-| **One lap of the class play mat (15 cm road, hairpins) in under 1 minute** | **Not reached yet, even in the simulator.** The mat is now copied in the simulator. The reasons and the next step are in `docs/testing_and_benchmarks.md`, 3.7 |
+| **One lap of the class play mat (15 cm road, hairpins) in under 1 minute** | **Done in the simulator: 15 cars out of 16**, 33 to 50 s per lap, 13 of them without touching a border. Not tried yet on the real mat. See `docs/testing_and_benchmarks.md`, 3.7 |
 
 ---
 
 ## Key Results at a Glance
+- **Class play mat (copy of the mat in the simulator, measured car, leaning camera):** full lap in under 60 s for **15 of 16** simulated cars, average **42 s**. The car is not given a map: it draws the ground while it drives, reads the borders, and finds its own moves, reverse included. All 16 paths: `demo/class_mat_16_races.jpg`.
 - **60-second autonomous race (hardened 3D simulator, wide `track`):** **4.18 full laps** (`49.5 m`, `0.83 m/s`), **0 collisions**, **0 off-track**, **0 reverses** under `130 +/- 25 ms` variable RTSP latency, fisheye (`0.50`), JPEG/motion blur, specular floor glare, UDP drops, `15`-byte motor deadzone (`0.020 m/s/unit`), L/R steer asymmetry (`21.8° / 27.3°`), and uncalibrated trim/battery drag.
 - **Full Monaco circuit (hardened 3D simulator):** **1.00 lap in 63 s** (`62.1 m`, `0.98 m/s`), **0 collisions**, **0 off-track**.
 - **Real FPV video real-time overlay (`20260629103348.mp4`):** **~50 FPS on CPU** (`20.3 ms/frame` avg vs `40 ms` budget at `25 FPS`), generating the yellow centerline, `Wheel: XX%` / `Speed: XX%` HUD, and `time,frame,wheel,speed` CSV.
@@ -55,8 +56,10 @@ voiture/
 └── perception/                            # Autonomous driving stack & 3D simulator
     ├── requirements.txt                   # Only 2 packages: opencv-python, numpy
     ├── perception.py                      # Undistort, Lab floor/lane centerline, 3-DOF optical flow, looming
-    ├── autopilot.py                       # Smith-predictor latency comp, Tentacles/Disparity planner, sim runner
+    ├── autopilot.py                       # Pilot for wide tracks and rooms: latency compensation, arcs, sim runner
     ├── video_control_overlay.py           # Req 2a / To Do #6: yellow centerline + Wheel/Speed % on any video
+    ├── lane_pilot.py                      # Pilot for narrow roads with borders, like the class mat (default on the car)
+    ├── ground_map.py                      # Used by lane_pilot: ground drawn from the video, position, borders, camera tilt
     ├── drive_auto.py                      # Guideline 4: real-car autonomous RTSP/UDP runner + safety watchdog
     ├── real_car_calib.json                # Measured values of our car, loaded by default by drive_auto.py
     ├── web_app.py + web_app.html          # Phone app: run and watch the race, or drive by hand
@@ -74,6 +77,7 @@ voiture/
 ---
 
 ## Recorded Demos (`demo/`)
+- **60 s on the class play mat in the simulator (1.6 laps, never out of the lane):** `race_class_mat_60s_raw.mp4`, `race_class_mat_60s_overlay.mp4`, `race_class_mat_60s_commands.csv`. Paths of 16 other races: `class_mat_16_races.jpg` (yellow = forward, red = reverse).
 - **60 s autonomous race in the simulator:** `race_track_60s_raw.mp4` (original video), `race_track_60s_overlay.mp4` (centerline, `Wheel %`, `Speed %`), `race_track_60s_commands.csv` (`time,frame,wheel,speed`), `race_track_60s_map.png` (driven path).
 - **Overlay on the real FPV video of the starter project:** `starter_video_overlay.mp4`, `starter_video_commands.csv`.
 
@@ -113,14 +117,14 @@ Available worlds: `track`, `suzuka`, `monaco`, `tapis` (the play mat of the cour
 ---
 
 ## Phone App
-Nothing to install, on the phone or on the computer. Try it without a car:
+Nothing to install, on the phone or on the computer. Try it without a car, on the play mat of the course:
 ```bash
 cd perception
-python web_app.py --sim track
+python web_app.py --sim tapis
 ```
 The page opens on the computer with a QR code. Scan it with a phone **on the same network**. If Windows asks, allow Python on this network.
 
-To see the car on the play mat of the course, with the measured defects of our car: `python web_app.py --sim tapis`.
+The simulated car has the measured defects of our car. Other worlds: `--sim track`, `suzuka`, `monaco`, `lab`, `desk`.
 
 - **Race:** choose 15, 30 or 60 s and press **Start race**. The computer does all the driving; the phone shows the video, the time left, the wheel and the speed, and can stop the car.
 - **Drive:** you drive, with four buttons. Refused during a race.
@@ -144,7 +148,9 @@ python drive_auto.py --race-seconds 60 --record-prefix outputs/live_race
 - Starts in **SAFE MANUAL STANDBY**.
 - Press **`M`** to engage autonomous driving (`AUTO`), **`SPACE`/`X`** for instant emergency stop, **`Q`/`ESC`** to stop safely and quit.
 - Automatic RTSP stall watchdog (`> 0.6 s`) stops the car if WiFi drops.
-- `--max-throttle 26` for a careful first run, up to `48` for more speed (default `30`).
+- Put the car on the road, facing the way to go. On the class mat, do a **first run of 30 s, then the race without closing the program**: the car learns how its camera leans, its battery and its steering, and keeps them for the next run.
+- `--debug` also shows the ground drawn by the car and the moves it plans.
+- `--wide` uses the other pilot, for a wide track or a room without painted borders (with `--max-throttle 26` for a careful run, up to `48`; default `30`).
 
 For **another car**, measure it first, then pass the file with `--calib calib.json`:
 ```bash
@@ -158,7 +164,7 @@ python calibrate_car.py drive   --ip 172.16.11.1 --port 23458  --out calib.json
 ## Running Automated Tests
 ```bash
 cd perception
-python test_regression.py                 # Fast unit tests (~3.5 s)
+python test_regression.py                 # Unit tests (~40 s)
 python test_regression.py --integration   # Full unit + 3D simulator integration benchmarks
 python bench_autopilot.py --seeds 4       # Closed-loop benchmark over many worlds and seeds
 ```
