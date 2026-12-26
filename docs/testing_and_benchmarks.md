@@ -169,26 +169,34 @@ The class video shows people, so it is not published. An earlier version of this
 4. **Choose the moves.** From the place where the car will be when the command acts, up to 11 short arcs are chained, forward and reverse, with the real steering angles. The 260 best sequences are kept at each step. Reversing with the wheels to the right turns the nose to the left with the small radius (7.75 cm): this is how the left hairpins are passed.
 5. **Learn while driving:** battery, steering, and how the camera leans.
 
-**The camera leans, and it matters.** On the recordings of 3.5, where the true position is known, the camera pitch was about -1.3 degrees on one surface and -4 on another. With an error of 1.3 degrees of pitch and 1.9 of roll, the pilot did **0 lap out of 8**. It now compares two views of the same ground taken about 8 cm apart, and corrects the tilt. In the simulator the error left is about 0.5 degree.
+**The camera leans, and it matters.** On the recordings of 3.5, where the true position is known, the camera pitch was about -1.3 degrees on one surface and -4 on another. With an error of 1.3 degrees of pitch and 1.9 of roll, the pilot did **0 lap out of 8**. It now compares two views of the same ground taken about 8 cm apart, and corrects the tilt. In the simulator the error left is about 0.5 degree. A measurement is used only when the ground has enough drawings, and never further than 3.4 degrees from the tilt measured on our car.
 
 **Results, 60 s at most, one lap in the direction of the arrows. Every seed is another car (battery, steering, camera):**
 
 | Case | Full lap in under 60 s | Never out of the lane | Time of the lap |
 | :--- | :---: | :---: | :---: |
-| **Class mat, first run of the car** | **15 / 16** | 14 / 16 | 33-50 s, average 42 s |
-| One image in five lost | 7 / 8 | 8 / 8 | 30-54 s |
-| Mat 0.98 m wide instead of 0.92 | 6 / 6 | 5 / 6 | 27-42 s |
-| Mat 0.86 m wide | 5 / 6 | 4 / 6 | 32-60 s |
+| **Class mat, 16 cars never used during development** | **16 / 16** | 14 / 16 | 31-54 s, average 43 s |
+| Class mat, the 16 cars used during development | 16 / 16 | 13 / 16 | 30-57 s, average 44 s |
+| One image in five lost | 8 / 8 | 8 / 8 | 30-46 s |
+| Mat 0.98 m wide instead of 0.92 | 6 / 6 | 4 / 6 | 30-46 s |
+| Mat 0.86 m wide | 6 / 6 | 5 / 6 | 34-58 s |
 
-The 16th car had done 96 % of the lap after 60 s. When a car leaves the lane, it is by a corner, for 0.3 s at most in the first case. The seeds of the first line were also used to develop the pilot, so expect a little less with a new car. Computing: 34 ms per image on our laptop, display included (40 ms available).
+Every run is the first one of the car: it has not learnt anything before. When a car leaves the lane, it is by a corner, for 1 s at most (0.2 s in the first line). Computing: 34 ms per image on our laptop, display included (40 ms available).
 
-**On real images** (recordings of 3.5, true position known): on a tiled floor (44 runs), the distance read on the ground is 0.82 times the true one with the tilt found by the program, 0.55 without it; the rotation is read 11-16 % too small. On a plain mouse mat (42 runs), with nothing to look at but objects beyond it, the tilt found is wrong (distance 1.35 times the true one, 0.80 without the correction). So this pilot needs a flat floor with patterns, like the class mat: use `--wide` elsewhere.
+**On real images** (recordings of 3.5, true position known), distance read on the ground compared with the true one:
+
+| Ground | Camera taken as straight | Tilt found by the program |
+| :--- | :---: | :---: |
+| Plain mouse mat (42 runs) | 0.80 | **0.95** |
+| Tiled floor with reflections (44 runs) | 0.55 | **0.79** |
+
+The rotation is read 8 to 25 % too small. These floors have almost no drawing, and only the clear measurements of the tilt are used, so the class mat should be easier. This pilot needs painted borders: use `--wide` elsewhere.
 
 **Not done yet:** a run of the real car on the real mat (we do not have the mat). To check there first: the width of the mat (0.92 m expected), and that the car stays in the lane during a first run of 30 s.
 
 ## 4. Conclusion (To Do #11)
 The framework runs from the video to the wheels in real time, in the simulator and on the real car. The minimum of **Ex4 — The Amazing Race**, one full lap in one minute, is reached in the simulator, on wide tracks and on a copy of the class play mat. It is **not proven yet with the real car on the real mat** (3.7):
-- **Class play mat in simulation:** 15 simulated cars out of 16 do the full lap in under 60 s, without a map of the track.
+- **Class play mat in simulation:** 16 simulated cars out of 16 do the full lap in under 60 s, without a map of the track.
 - **Wide tracks in simulation:** Completes **4.18 clean laps in 60 seconds** on the hardened `track` simulator (`0` collisions, `0` off-track, `0` reverses) and completes full technical circuits like **Monaco** (`63.6 m` lap) without leaving the lane.
 - **Real-time on real footage:** Runs at **~50 FPS on CPU** (`~20 ms/frame`) on the real FPV car video, producing the yellow lane centerline, `Wheel %` / `Speed %` HUD, and full timestamped `time,frame,wheel,speed` logs.
 - **Ready for live TA deployment:** Our car is measured (3.5) and has driven by itself on a mat (3.6). `drive_auto.py --race-seconds 60 --record-prefix outputs/race` starts a live race with full safety interlocks (manual standby, instant emergency stop, RTSP watchdog) and complete race recording.

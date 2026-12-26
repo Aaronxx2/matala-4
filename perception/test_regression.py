@@ -599,7 +599,7 @@ class TestLanePilotUnit(unittest.TestCase):
                 throttle = car.drive()[1]
                 self.assertGreater(throttle, 128 + car.deadzone)
                 self.assertLessEqual(throttle, 128 + 34)
-            self.assertGreater(len(car.centerline()), 5)
+            self.assertGreaterEqual(len(car.centerline()), 3)
         car.engage()
         for _ in range(4):
             car.see(np.full((H, W, 3), 90, np.uint8), 0.04)

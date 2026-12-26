@@ -39,7 +39,7 @@ class GroundMap:
         self.undistorter = undistorter
         self.tilt = np.zeros(2)                                      # pitch, roll (rad) not yet in the tables below
         self.finder = TiltFinder(self)
-        self._tables(np.zeros(2))
+        self.set_camera_tilt(0.0, 0.0)
         self.reset()
 
     def _tables(self, lean: np.ndarray) -> None:
@@ -168,7 +168,8 @@ class GroundMap:
         return np.degrees(self.lean + self.tilt)
 
     def set_camera_tilt(self, pitch_deg: float, roll_deg: float) -> None:
-        self._tables(np.radians((pitch_deg, roll_deg)))
+        self.measured = np.radians((pitch_deg, roll_deg))
+        self._tables(self.measured)
 
     def update(self, raw: np.ndarray, dx: float = 0.0, dy: float = 0.0, dtheta: float = 0.0, spread: float = 1.0) -> bool:
         """New image. `dx`, `dy`, `dtheta`: motion expected since the last one -> position trusted?"""
@@ -263,7 +264,9 @@ class TiltFinder:
 
     NEAR, WANTED, FAR = 0.035, 0.08, 0.13              # distance between the two views (m)
     STEP_M = 0.010                                     # a new comparison after that distance
-    BELIEVED = 0.035                                   # doubt at the start (rad)
+    BELIEVED = 0.030                                   # doubt at the start (rad)
+    CLEAR = 0.009, 0.016                               # a ground without drawings says less than that: not used (rad)
+    REACH = 0.060                                      # the tilt never goes further from the measured one (rad)
     ERROR = 0.008, 0.020                               # doubt of one comparison, at best: pitch, roll (rad)
     STALE = 0.25                                       # weight of what the video did not send again (it changed little)
     DRIFT = 0.0010                                     # change of the tilt between two comparisons (rad)
@@ -354,10 +357,12 @@ class TiltFinder:
             self.last = p, score
             if cov is None:
                 return False
-        cov = cov + np.diag(self.ERROR) ** 2
         off = p[3:] - g.tilt
         self.doubt = self.doubt + np.eye(2) * self.DRIFT ** 2
-        if score < 0.6 or np.abs(g.lean + p[3:]).max() > 0.12 or off @ np.linalg.solve(self.doubt + cov, off) > 16:
+        if score < 0.9 or (np.sqrt(np.diag(cov)) > self.CLEAR).any() or np.abs(g.lean + p[3:] - g.measured).max() > self.REACH:
+            return False
+        cov = cov + np.diag(self.ERROR) ** 2
+        if off @ np.linalg.solve(self.doubt + cov, off) > 16:
             return False
         K = self.doubt @ np.linalg.inv(self.doubt + cov)
         step = K @ off

@@ -25,12 +25,12 @@ It is hard because the picture arrives about 0.18 s late, the car has no other s
 | Autonomous laps in the simulator, on wide tracks (45-55 cm) | Done, see the results below |
 | Real car driving by itself | Done on a plain mat (5 x 15 s and 1 x 60 s) |
 | Phone app | Done, tested with the simulator and with recorded video |
-| **One lap of the class play mat (15 cm road, hairpins) in under 1 minute** | **Done in the simulator: 15 cars out of 16**, 33 to 50 s per lap, 13 of them without touching a border. Not tried yet on the real mat. See `docs/testing_and_benchmarks.md`, 3.7 |
+| **One lap of the class play mat (15 cm road, hairpins) in under 1 minute** | **Done in the simulator: 16 cars out of 16**, 31 to 54 s per lap, 14 of them without touching a border. Not tried yet on the real mat. See `docs/testing_and_benchmarks.md`, 3.7 |
 
 ---
 
 ## Key Results at a Glance
-- **Class play mat (copy of the mat in the simulator, measured car, leaning camera):** full lap in under 60 s for **15 of 16** simulated cars, average **42 s**. The car is not given a map: it draws the ground while it drives, reads the borders, and finds its own moves, reverse included. All 16 paths: `demo/class_mat_16_races.jpg`.
+- **Class play mat (copy of the mat in the simulator, measured car, leaning camera):** full lap in under 60 s for **16 of 16** simulated cars never used during development, average **43 s**. The car is not given a map: it draws the ground while it drives, reads the borders, and finds its own moves, reverse included. All 16 paths: `demo/class_mat_16_races.jpg`.
 - **60-second autonomous race (hardened 3D simulator, wide `track`):** **4.18 full laps** (`49.5 m`, `0.83 m/s`), **0 collisions**, **0 off-track**, **0 reverses** under `130 +/- 25 ms` variable RTSP latency, fisheye (`0.50`), JPEG/motion blur, specular floor glare, UDP drops, `15`-byte motor deadzone (`0.020 m/s/unit`), L/R steer asymmetry (`21.8° / 27.3°`), and uncalibrated trim/battery drag.
 - **Full Monaco circuit (hardened 3D simulator):** **1.00 lap in 63 s** (`62.1 m`, `0.98 m/s`), **0 collisions**, **0 off-track**.
 - **Real FPV video real-time overlay (`20260629103348.mp4`):** **~50 FPS on CPU** (`20.3 ms/frame` avg vs `40 ms` budget at `25 FPS`), generating the yellow centerline, `Wheel: XX%` / `Speed: XX%` HUD, and `time,frame,wheel,speed` CSV.
