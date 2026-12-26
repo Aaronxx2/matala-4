@@ -1,0 +1,42 @@
+[package]
+name = "fps-physics"
+version = "0.3.0"
+edition = "2021"
+rust-version = "1.90"
+license = "MIT"
+description = "Fixed-tick FPS collision engine, agent protocol and Vulkan playground"
+
+[features]
+default = []
+viewer = ["dep:wgpu", "dep:winit", "dep:pollster", "dep:bytemuck"]
+
+[dependencies]
+rapier3d = { version = "0.36.1", features = ["serde-serialize", "enhanced-determinism"] }
+rmp-serde = "1"
+blake3 = { version = "1", features = ["pure"] }
+gltf = { version = "1.4", default-features = false, features = ["utils", "names"] }
+base64 = "0.22"
+
+glam = { version = "0.27", features = ["serde"] }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+wgpu = { version = "22.1", default-features = false, features = ["wgsl", "vulkan-portability"], optional = true }
+winit = { version = "0.30", default-features = false, features = ["rwh_06", "x11"], optional = true }
+pollster = { version = "1", optional = true }
+bytemuck = { version = "1", features = ["derive"], optional = true }
+
+[[bin]]
+name = "playground"
+required-features = ["viewer"]
+
+[[bin]]
+name = "gpu-smoke"
+required-features = ["viewer"]
+
+[profile.release]
+lto = "thin"
+codegen-units = 1
+
+[target.'cfg(target_os = "ios")'.dependencies]
+wgpu = { version = "22.1", default-features = false, features = ["wgsl", "metal"], optional = true }
+

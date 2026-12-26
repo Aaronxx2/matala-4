@@ -18,9 +18,7 @@ import numpy as np
 
 from perception import MAX_STEER_DEG, WHEELBASE_M
 
-DEFAULT_ENGINE_DIR = Path(
-    r"C:\Users\jaifa\Documents\Codex\2026-11-09\fait-un-moteur-de-physique-pour\outputs\fps-physics"
-)
+DEFAULT_ENGINE_DIR = Path(__file__).resolve().parent / "fps-physics"     # engine shipped with the project
 
 ENGINE_DT = 1.0 / 120.0
 LENGTH_SCALE = 2.70 / WHEELBASE_M     # 0.040 m measured RC wheelbase -> 2.70 m full-scale wheelbase (1:67.5)
@@ -57,7 +55,7 @@ def resolve_binary(name: str, engine_dir: str | Path | None = None) -> Path:
                 return cand
     raise FileNotFoundError(
         f"Cannot find {name} under {root} (checked bin/ and target/release/). "
-        f"Set FPS_PHYSICS_DIR or pass engine_dir explicitly."
+        f"On Linux / macOS, build it first: cd perception/fps-physics && cargo build --release --bin agent"
     )
 
 

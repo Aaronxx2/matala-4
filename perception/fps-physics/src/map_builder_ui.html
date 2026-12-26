@@ -1,0 +1,1440 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>FPS Physics — Map Builder Studio</title>
+<style>
+:root {
+  --bg: #0c1017;
+  --panel: #131924;
+  --panel2: #1b2332;
+  --border: #263247;
+  --text: #e6edf7;
+  --muted: #8ea0ba;
+  --accent: #38bdf8;
+  --accent2: #22c55e;
+  --warn: #f59e0b;
+  --danger: #ef4444;
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; height: 100%; background: var(--bg); color: var(--text); font: 13px/1.35 system-ui, -apple-system, Segoe UI, sans-serif; overflow: hidden; }
+.app { display: grid; grid-template-rows: 48px 1fr 26px; grid-template-columns: 248px 1fr 330px; height: 100vh; }
+.topbar { grid-column: 1 / 4; background: var(--panel); border-bottom: 1px solid var(--border); display: flex; align-items: center; gap: 8px; padding: 0 12px; }
+.brand { font-weight: 700; color: var(--accent); letter-spacing: .3px; margin-right: 4px; white-space: nowrap; }
+.sep { width: 1px; height: 24px; background: var(--border); margin: 0 2px; }
+input, select, textarea, button { font: inherit; color: var(--text); background: var(--panel2); border: 1px solid var(--border); border-radius: 6px; }
+input, select, textarea { padding: 4px 8px; }
+input[type="color"] { padding: 1px 2px; height: 28px; width: 42px; cursor: pointer; }
+input[type="checkbox"] { width: 15px; height: 15px; accent-color: var(--accent); cursor: pointer; }
+button { padding: 5px 10px; cursor: pointer; transition: background .12s, border-color .12s; white-space: nowrap; }
+button:hover { background: #243045; border-color: #3a4c6b; }
+button.primary { background: #0f4c75; border-color: #2589bd; color: #fff; }
+button.primary:hover { background: #146296; }
+button.play { background: #15803d; border-color: #22c55e; color: #fff; font-weight: 600; }
+button.play:hover { background: #16a34a; }
+button.danger { background: #7f1d1d; border-color: #dc2626; color: #fff; }
+button.active { background: #1d4ed8; border-color: var(--accent); color: #fff; }
+.pill { margin-left: auto; padding: 3px 10px; border-radius: 999px; font-size: 12px; font-weight: 600; border: 1px solid var(--border); background: var(--panel2); max-width: 310px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.pill.ok { border-color: #16a34a; color: #86efac; background: #052e16; }
+.pill.err { border-color: #dc2626; color: #fca5a5; background: #450a0a; }
+.left { background: var(--panel); border-right: 1px solid var(--border); display: flex; flex-direction: column; overflow: hidden; }
+.right { background: var(--panel); border-left: 1px solid var(--border); display: flex; flex-direction: column; overflow: hidden; }
+.sec-title { padding: 8px 10px; font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: .7px; color: var(--muted); border-bottom: 1px solid var(--border); background: #10151f; display: flex; justify-content: space-between; align-items: center; }
+.palette { display: grid; grid-template-columns: 1fr 1fr; gap: 5px; padding: 8px; border-bottom: 1px solid var(--border); overflow-y: auto; max-height: 52%; }
+.pal-btn { display: flex; align-items: center; gap: 6px; padding: 6px 7px; font-size: 12px; text-align: left; }
+.pal-dot { width: 10px; height: 10px; border-radius: 3px; flex-shrink: 0; }
+.hierarchy { flex: 1; overflow-y: auto; padding: 6px; display: flex; flex-direction: column; gap: 3px; }
+.h-item { display: flex; align-items: center; gap: 6px; padding: 5px 7px; border-radius: 5px; cursor: pointer; border: 1px solid transparent; font-size: 12px; }
+.h-item:hover { background: var(--panel2); }
+.h-item.sel { background: #162a47; border-color: var(--accent); }
+.h-item .h-del { margin-left: auto; opacity: .65; padding: 1px 5px; font-size: 11px; }
+.h-item .h-del:hover { opacity: 1; background: #7f1d1d; }
+.viewport { position: relative; overflow: hidden; background: #090d14; }
+canvas#view { width: 100%; height: 100%; display: block; cursor: crosshair; }
+.overlay-bar { position: absolute; top: 10px; left: 10px; display: flex; gap: 6px; pointer-events: auto; }
+.road-banner { position: absolute; top: 10px; right: 10px; background: #1e3a5f; border: 1px solid var(--accent); padding: 6px 10px; border-radius: 8px; display: none; align-items: center; gap: 8px; font-size: 12px; }
+.road-banner.show { display: flex; }
+.tabs { display: grid; grid-template-columns: 1fr 1fr 1fr; border-bottom: 1px solid var(--border); }
+.tab-btn { border: none; border-radius: 0; border-bottom: 2px solid transparent; background: #10151f; padding: 9px 6px; font-weight: 600; font-size: 12px; }
+.tab-btn.active { border-bottom-color: var(--accent); background: var(--panel); color: var(--accent); }
+.tab-body { flex: 1; overflow-y: auto; padding: 10px; display: none; flex-direction: column; gap: 10px; }
+.tab-body.active { display: flex; }
+.field { display: flex; flex-direction: column; gap: 4px; }
+.field label { font-size: 11px; color: var(--muted); font-weight: 600; }
+.row { display: flex; gap: 6px; align-items: center; }
+.row3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 5px; }
+.row2 { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+.row input[type="number"], .row3 input, .row2 input, .row2 select { width: 100%; min-width: 0; }
+.swatches { display: grid; grid-template-columns: repeat(8, 1fr); gap: 4px; }
+.swatch { height: 20px; border-radius: 4px; border: 1px solid rgba(255,255,255,.18); cursor: pointer; }
+.swatch:hover { transform: scale(1.08); border-color: #fff; }
+.tex-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 5px; }
+.tex-card { display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 3px; border-radius: 6px; border: 1px solid var(--border); background: var(--panel2); cursor: pointer; font-size: 10px; color: var(--muted); }
+.tex-card canvas { width: 100%; height: 28px; border-radius: 3px; display: block; }
+.tex-card.sel { border-color: var(--accent); color: var(--text); background: #162a47; }
+.mat-chips { display: flex; flex-wrap: wrap; gap: 4px; }
+.mat-chip { padding: 3px 7px; font-size: 11px; border-radius: 999px; }
+textarea.json-box { width: 100%; flex: 1; min-height: 290px; font-family: ui-monospace, Consolas, monospace; font-size: 11.5px; line-height: 1.4; resize: vertical; background: #0a0e14; }
+.statusbar { grid-column: 1 / 4; background: #0d121b; border-top: 1px solid var(--border); display: flex; align-items: center; gap: 16px; padding: 0 12px; font-size: 11.5px; color: var(--muted); }
+.hint { font-size: 11px; color: var(--muted); background: #101622; border: 1px solid var(--border); border-radius: 6px; padding: 7px 8px; }
+</style>
+</head>
+<body>
+<div class="app">
+  <div class="topbar">
+    <span class="brand">MAP BUILDER</span>
+    <input id="mapName" value="circuit-drift" style="width:140px" title="Nom de la map">
+    <select id="presetSelect" style="width:138px" title="Charger un modèle">
+      <option value="">Modèles...</option>
+      <option value="circuit">Circuit Drift</option>
+      <option value="stunt_park">Stunt Park</option>
+      <option value="empty_driving">Vide (Conduite)</option>
+      <option value="empty_fps">Vide (FPS)</option>
+    </select>
+    <select id="savedMaps" style="width:138px" title="Charger une map sauvegardée">
+      <option value="">Maps sauvegardées...</option>
+    </select>
+    <div class="sep"></div>
+    <button id="btnUndo" title="Annuler (Ctrl+Z)">↶</button>
+    <button id="btnRedo" title="Rétablir (Ctrl+Y)">↷</button>
+    <select id="snapSelect" style="width:82px" title="Aimantation grille">
+      <option value="0.5">Grille 0.5m</option>
+      <option value="1" selected>Grille 1m</option>
+      <option value="2">Grille 2m</option>
+      <option value="5">Grille 5m</option>
+      <option value="0">Libre</option>
+    </select>
+    <div class="sep"></div>
+    <button id="btnSave" class="primary">Sauvegarder</button>
+    <button id="btnPlayCar" class="play" title="Compiler, sauvegarder et conduire dans Vulkan">▶ Jouer Voiture</button>
+    <button id="btnPlayFps" class="primary" title="Compiler, sauvegarder et explorer à pied dans Vulkan">▶ Jouer FPS</button>
+    <div id="statusPill" class="pill">Validation...</div>
+  </div>
+
+  <div class="left">
+    <div class="sec-title"><span>Palette d'objets</span><span style="font-weight:400">clic = poser</span></div>
+    <div class="palette" id="palette"></div>
+    <div class="sec-title"><span>Objets de la map</span><span id="objCount">0</span></div>
+    <div class="hierarchy" id="hierarchy"></div>
+  </div>
+
+  <div class="viewport">
+    <canvas id="view"></canvas>
+    <div class="overlay-bar">
+      <button id="btn2d" class="active">Vue 2D (Plan)</button>
+      <button id="btn3d">Vue 3D (Orbite)</button>
+      <button id="btnCenter">Centrer</button>
+    </div>
+    <div id="roadBanner" class="road-banner">
+      <span>Tracé route : cliquez les points sur le plan</span>
+      <button id="btnRoadFinish" class="play">Terminer</button>
+      <button id="btnRoadCancel" class="danger">Annuler</button>
+    </div>
+  </div>
+
+  <div class="right">
+    <div class="tabs">
+      <button class="tab-btn active" data-tab="obj">Objet</button>
+      <button class="tab-btn" data-tab="world">Monde</button>
+      <button class="tab-btn" data-tab="ai">Agent IA</button>
+    </div>
+    <div id="tab-obj" class="tab-body active"></div>
+    <div id="tab-world" class="tab-body"></div>
+    <div id="tab-ai" class="tab-body">
+      <div class="hint">
+        Un agent IA peut générer un <b>MapBlueprint JSON</b> et le coller ici, l'envoyer via
+        <code>agent.exe</code> (<code>{"op":"build_map"}</code>) ou le compiler via
+        <code>scene-tool build-map</code>.
+      </div>
+      <div class="row">
+        <button id="btnCopyPrompt" class="primary" style="flex:1">Copier prompt + guide IA</button>
+        <button id="btnApplyJson" class="play">Appliquer JSON</button>
+      </div>
+      <div class="row">
+        <button id="btnCopyJson" style="flex:1">Copier Blueprint</button>
+        <button id="btnExportScene" style="flex:1">Télécharger Scene JSON</button>
+      </div>
+      <textarea id="jsonBox" class="json-box" spellcheck="false"></textarea>
+      <div id="aiFeedback" class="hint" style="display:none"></div>
+    </div>
+  </div>
+
+  <div class="statusbar">
+    <span id="coordStatus">X: 0.0 m · Z: 0.0 m</span>
+    <span>Glisser = déplacer · Clic droit glisser = panoramique · Molette = zoom · Q/E = pivoter · Ctrl+D = dupliquer · Suppr = effacer</span>
+  </div>
+</div>
+
+<script>
+const NAMED_COLORS = {
+  red:'#e0332e', crimson:'#b81f2e', orange:'#f27a1f', amber:'#ebad29', yellow:'#f2db33',
+  lime:'#7adb38', green:'#33ad4d', emerald:'#24a885', teal:'#2994a8', cyan:'#38d1f0',
+  sky:'#6bb8f5', blue:'#2e70e6', indigo:'#5752d6', purple:'#8f57d1', pink:'#e65c9e',
+  white:'#ebedf2', silver:'#b8bfc7', gray:'#737a85', slate:'#384557', black:'#1a1c21',
+  asphalt:'#292b30', concrete:'#80858c', brick:'#bd4738', wood:'#ad7a47', dirt:'#7a5c3d',
+  gravel:'#7a5c3d', sand:'#d1bd85', grass:'#3d7a38', ice:'#a3dbf5', water:'#248fe0',
+  gold:'#ebc238', metal:'#7a8a99'
+};
+const QUICK_COLORS = [
+  '#e0332e','#f27a1f','#ebad29','#f2db33','#33ad4d','#2994a8','#2e70e6','#8f57d1',
+  '#ebedf2','#80858c','#384557','#292b30','#bd4738','#ad7a47','#3d7a38','#a3dbf5'
+];
+const TEXTURES = ['grid','solid','asphalt','checker','brick','wood','concrete','metal','grass','gravel','ice','water','hazard','curb'];
+const MATERIALS = ['asphalt','concrete','brick','wood','metal','grass','gravel','ice','rubber','glass','bouncy','paint'];
+const MAT_DEFAULTS = {
+  asphalt:{color:'#292b30',texture:'asphalt',friction:0.78},
+  concrete:{color:'#80858c',texture:'concrete',friction:0.72},
+  brick:{color:'#bd4738',texture:'brick',friction:0.75},
+  wood:{color:'#ad7a47',texture:'wood',friction:0.62},
+  metal:{color:'#8594a3',texture:'metal',friction:0.55},
+  grass:{color:'#3d7a38',texture:'grass',friction:0.52},
+  gravel:{color:'#7a5c3d',texture:'gravel',friction:0.42},
+  ice:{color:'#a3dbf5',texture:'ice',friction:0.05},
+  rubber:{color:'#292b33',texture:'solid',friction:1.15},
+  glass:{color:'#b8e0f0',texture:'ice',friction:0.35},
+  bouncy:{color:'#f0bd29',texture:'hazard',friction:0.85},
+  paint:{color:'#d93d38',texture:'solid',friction:0.70}
+};
+const PALETTE = [
+  {id:'road', label:'Route (tracé)', color:'#292b30'},
+  {id:'car_rwd', label:'Voiture RWD', color:'#e0332e'},
+  {id:'car_awd', label:'Rallye AWD', color:'#2e70e6'},
+  {id:'car_drift', label:'Drift Car', color:'#f27a1f'},
+  {id:'box', label:'Bloc / Sol', color:'#80858c'},
+  {id:'ramp', label:'Rampe', color:'#ebad29'},
+  {id:'building', label:'Bâtiment', color:'#b8bfc7'},
+  {id:'wall_stack', label:'Mur cassable', color:'#bd4738'},
+  {id:'stairs', label:'Escalier', color:'#6bb8f5'},
+  {id:'slalom', label:'Slalom cônes', color:'#f27a1f'},
+  {id:'bump_strip', label:'Bosses susp.', color:'#f2db33'},
+  {id:'cylinder', label:'Cylindre', color:'#7a8a99'},
+  {id:'cone', label:'Cône', color:'#f27a1f'},
+  {id:'sphere', label:'Sphère', color:'#38d1f0'},
+  {id:'zone_water', label:'Zone Eau', color:'#248fe0'},
+  {id:'zone_bounce', label:'Bounce Pad', color:'#7adb38'},
+  {id:'zone_grav', label:'Zone Gravité', color:'#8f57d1'},
+  {id:'zone_wind', label:'Zone Vent', color:'#24a885'},
+  {id:'zone_ladder', label:'Échelle', color:'#ebad29'},
+  {id:'actor', label:'PNJ / Acteur', color:'#24a885'}
+];
+
+let infoData = null;
+let blueprint = null;
+let selected = null; // null | 'spawn' | number (index in blueprint.elements)
+let viewMode = '2d';
+let cam2d = { x: 0, z: 0, zoom: 5.5 };
+let cam3d = { yaw: 0.65, pitch: 0.58, dist: 140, cx: 0, cz: 0 };
+let undoStack = [];
+let redoStack = [];
+let drag = null;
+let roadDraft = null;
+let hoverWorld = { x: 0, z: 0 };
+let compileTimer = null;
+let lastCompiledScene = null;
+const patternCache = new Map();
+
+const canvas = document.getElementById('view');
+const ctx = canvas.getContext('2d');
+
+function resolveHex(c, fallback='#7c8aa0') {
+  if (!c) return fallback;
+  if (typeof c === 'string') {
+    const s = c.trim().toLowerCase();
+    if (NAMED_COLORS[s]) return NAMED_COLORS[s];
+    if (/^#[0-9a-f]{6}$/.test(s)) return s;
+    if (/^#[0-9a-f]{3}$/.test(s)) return '#' + s[1]+s[1]+s[2]+s[2]+s[3]+s[3];
+    return fallback;
+  }
+  if (Array.isArray(c) && c.length === 3) {
+    const h = v => Math.max(0, Math.min(255, Math.round(v * 255))).toString(16).padStart(2,'0');
+    return '#' + h(c[0]) + h(c[1]) + h(c[2]);
+  }
+  return fallback;
+}
+function elementColor(el) {
+  if (el.color) return resolveHex(el.color);
+  if (el.material && MAT_DEFAULTS[el.material]) return MAT_DEFAULTS[el.material].color;
+  if (el.type === 'car') return el.preset === 'rally_awd' ? '#2e70e6' : el.preset === 'drift_car' ? '#f27a1f' : '#e0332e';
+  if (el.type === 'road') return '#292b30';
+  if (el.type === 'slalom') return '#f27a1f';
+  if (el.type === 'bump_strip') return '#f2db33';
+  if (el.type === 'zone') {
+    const k = el.effect?.kind;
+    return k === 'fluid' ? '#248fe0' : k === 'gravity' ? '#8f57d1' : k === 'wind' ? '#24a885' : k === 'bounce_pad' ? '#7adb38' : '#ebad29';
+  }
+  if (el.type === 'actor') return '#24a885';
+  return '#80858c';
+}
+function elementTexture(el) {
+  if (el.texture) return el.texture;
+  if (el.material && MAT_DEFAULTS[el.material]) return MAT_DEFAULTS[el.material].texture;
+  if (el.type === 'road') return 'asphalt';
+  if (el.type === 'wall_stack') return 'brick';
+  if (el.type === 'zone') return el.effect?.kind === 'fluid' ? 'water' : 'hazard';
+  if (el.type === 'bump_strip') return 'hazard';
+  return 'grid';
+}
+
+function drawTexSwatch(targetCanvas, tex, hex) {
+  const c = targetCanvas.getContext('2d');
+  const w = targetCanvas.width, h = targetCanvas.height;
+  c.fillStyle = hex;
+  c.fillRect(0, 0, w, h);
+  if (tex === 'grid') {
+    c.strokeStyle = 'rgba(0,0,0,0.38)'; c.lineWidth = 1;
+    for (let x = 0; x <= w; x += 12) { c.beginPath(); c.moveTo(x,0); c.lineTo(x,h); c.stroke(); }
+    for (let y = 0; y <= h; y += 12) { c.beginPath(); c.moveTo(0,y); c.lineTo(w,y); c.stroke(); }
+  } else if (tex === 'asphalt' || tex === 'gravel') {
+    const n = tex === 'gravel' ? 95 : 70;
+    for (let i = 0; i < n; i++) {
+      const px = (i * 37) % w, py = (i * 53) % h;
+      c.fillStyle = i % 2 ? 'rgba(255,255,255,0.14)' : 'rgba(0,0,0,0.22)';
+      c.fillRect(px, py, tex === 'gravel' ? 2.5 : 1.5, tex === 'gravel' ? 2.5 : 1.5);
+    }
+  } else if (tex === 'checker') {
+    const sz = 10;
+    for (let y = 0; y < h; y += sz) for (let x = 0; x < w; x += sz) {
+      if (((x/sz + y/sz) & 1) === 0) { c.fillStyle = 'rgba(0,0,0,0.45)'; c.fillRect(x,y,sz,sz); }
+      else { c.fillStyle = 'rgba(255,255,255,0.22)'; c.fillRect(x,y,sz,sz); }
+    }
+  } else if (tex === 'brick') {
+    c.strokeStyle = 'rgba(220,215,205,0.55)'; c.lineWidth = 1.2;
+    for (let y = 0; y < h; y += 8) {
+      c.beginPath(); c.moveTo(0, y); c.lineTo(w, y); c.stroke();
+      const off = ((y/8) & 1) ? 8 : 0;
+      for (let x = off; x < w; x += 16) { c.beginPath(); c.moveTo(x,y); c.lineTo(x,y+8); c.stroke(); }
+    }
+  } else if (tex === 'wood') {
+    c.strokeStyle = 'rgba(40,20,5,0.4)'; c.lineWidth = 1;
+    for (let y = 6; y < h; y += 8) { c.beginPath(); c.moveTo(0,y); c.lineTo(w,y); c.stroke(); }
+    c.strokeStyle = 'rgba(255,230,180,0.16)';
+    for (let y = 3; y < h; y += 6) { c.beginPath(); c.moveTo(0,y); c.bezierCurveTo(w*0.3,y+2,w*0.7,y-2,w,y); c.stroke(); }
+  } else if (tex === 'concrete') {
+    c.strokeStyle = 'rgba(0,0,0,0.25)'; c.strokeRect(1,1,w-2,h-2);
+    for (let i = 0; i < 40; i++) {
+      c.fillStyle = i%2 ? 'rgba(255,255,255,0.08)' : 'rgba(0,0,0,0.12)';
+      c.fillRect((i*41)%w, (i*29)%h, 3, 2);
+    }
+  } else if (tex === 'metal') {
+    const g = c.createLinearGradient(0,0,w,h);
+    g.addColorStop(0,'rgba(255,255,255,0.25)'); g.addColorStop(0.5,'rgba(0,0,0,0.15)'); g.addColorStop(1,'rgba(255,255,255,0.28)');
+    c.fillStyle = g; c.fillRect(0,0,w,h);
+    c.strokeStyle = 'rgba(255,255,255,0.22)'; c.lineWidth = 1;
+    for (let x = 4; x < w; x += 10) for (let y = 4; y < h; y += 10) {
+      c.beginPath(); c.moveTo(x-2,y); c.lineTo(x+2,y+2); c.stroke();
+    }
+  } else if (tex === 'grass') {
+    for (let i = 0; i < 65; i++) {
+      c.fillStyle = i%3===0 ? 'rgba(20,60,15,0.25)' : 'rgba(130,220,90,0.18)';
+      c.fillRect((i*23)%w, (i*47)%h, 3, 2);
+    }
+  } else if (tex === 'ice') {
+    c.strokeStyle = 'rgba(255,255,255,0.45)'; c.lineWidth = 1.5;
+    c.beginPath(); c.moveTo(4,h-4); c.lineTo(w-10,4); c.moveTo(14,h-2); c.lineTo(w-2,10); c.stroke();
+  } else if (tex === 'water') {
+    c.strokeStyle = 'rgba(210,245,255,0.45)'; c.lineWidth = 1.4;
+    for (let y = 6; y < h; y += 8) {
+      c.beginPath(); c.moveTo(0,y); c.bezierCurveTo(w*0.33,y-3,w*0.66,y+3,w,y); c.stroke();
+    }
+  } else if (tex === 'hazard' || tex === 'curb') {
+    c.fillStyle = tex === 'hazard' ? '#181a20' : '#f0f2f5';
+    for (let x = -h; x < w + h; x += 14) {
+      c.beginPath(); c.moveTo(x,h); c.lineTo(x+7,h); c.lineTo(x+h+7,0); c.lineTo(x+h,0); c.closePath(); c.fill();
+    }
+  }
+}
+
+function getPattern(tex, hex) {
+  const key = tex + '|' + hex;
+  if (patternCache.has(key)) return patternCache.get(key);
+  const off = document.createElement('canvas');
+  off.width = 48; off.height = 48;
+  drawTexSwatch(off, tex, hex);
+  const pat = ctx.createPattern(off, 'repeat');
+  patternCache.set(key, pat);
+  return pat;
+}
+
+function snapVal(v) {
+  const step = parseFloat(document.getElementById('snapSelect').value);
+  return step > 0 ? Math.round(v / step) * step : Math.round(v * 20) / 20;
+}
+
+function pushUndo() {
+  if (!blueprint) return;
+  undoStack.push(JSON.stringify(blueprint));
+  if (undoStack.length > 60) undoStack.shift();
+  redoStack = [];
+}
+function undo() {
+  if (!undoStack.length) return;
+  redoStack.push(JSON.stringify(blueprint));
+  blueprint = JSON.parse(undoStack.pop());
+  selected = null;
+  syncAll();
+}
+function redo() {
+  if (!redoStack.length) return;
+  undoStack.push(JSON.stringify(blueprint));
+  blueprint = JSON.parse(redoStack.pop());
+  selected = null;
+  syncAll();
+}
+
+function worldToScreen(wx, wz) {
+  const w = canvas.width, h = canvas.height;
+  return [w * 0.5 + (wx - cam2d.x) * cam2d.zoom, h * 0.5 - (wz - cam2d.z) * cam2d.zoom];
+}
+function screenToWorld(sx, sy) {
+  const w = canvas.width, h = canvas.height;
+  return [(sx - w * 0.5) / cam2d.zoom + cam2d.x, -(sy - h * 0.5) / cam2d.zoom + cam2d.z];
+}
+
+function createElement(kind) {
+  const x = snapVal(cam2d.x), z = snapVal(cam2d.z);
+  switch (kind) {
+    case 'car_rwd': return {type:'car', label:'Coupe RWD', preset:'sports_rwd', position:[x,0,z], yaw_deg:0, color:'#e0332e', spoiler:false, auto_transmission:true};
+    case 'car_awd': return {type:'car', label:'Rallye AWD', preset:'rally_awd', position:[x,0,z], yaw_deg:0, color:'#2e70e6', spoiler:false, auto_transmission:true};
+    case 'car_drift': return {type:'car', label:'Drift Car', preset:'drift_car', position:[x,0,z], yaw_deg:0, color:'#f27a1f', spoiler:true, auto_transmission:true};
+    case 'box': return {type:'box', label:'Bloc', position:[x,0,z], size:[6,2,6], yaw_deg:0, pitch_deg:0, roll_deg:0, motion:'static', material:'concrete', color:'#80858c', texture:'concrete', texture_scale:1};
+    case 'ramp': return {type:'ramp', label:'Rampe', position:[x,0,z], width:8, height:2.5, length:14, yaw_deg:0, material:'wood', color:'#ebad29', texture:'checker', texture_scale:0.5};
+    case 'building': return {type:'building', label:'Bâtiment', position:[x,0,z], size:[12,5,14], yaw_deg:0, wall_thickness:0.45, roof:true, door_width:4.5, material:'concrete', color:'#d4d8df', texture:'brick', texture_scale:0.8};
+    case 'wall_stack': return {type:'wall_stack', label:'Mur cassable', position:[x,0,z], yaw_deg:0, rows:3, cols:5, block_size:[1.5,0.9,0.6], dynamic:true, break_impulse:150, material:'brick', color:'#bd4738', texture:'brick', texture_scale:1};
+    case 'stairs': return {type:'stairs', label:'Escalier', position:[x,0,z], yaw_deg:0, width:4, steps:10, step_height:0.25, step_depth:0.6, material:'concrete', color:'#6bb8f5', texture:'metal', texture_scale:1};
+    case 'slalom': return {type:'slalom', label:'Slalom', start:[x,0,z-14], end:[x,0,z+14], count:6, zigzag:2.2, color:'#f27a1f'};
+    case 'bump_strip': return {type:'bump_strip', label:'Bosses', start:[x,0,z-12], end:[x,0,z+12], count:7, width:6, height:0.14, staggered:true, color:'#f2db33', texture:'hazard'};
+    case 'cylinder': return {type:'cylinder', label:'Cylindre', position:[x,0,z], radius:1.2, height:2.5, yaw_deg:0, motion:'static', material:'metal', color:'#7a8a99', texture:'metal', texture_scale:1};
+    case 'cone': return {type:'cone', label:'Cône', position:[x,0,z], radius:0.4, height:0.8, motion:'dynamic', material:'paint', color:'#f27a1f', texture:'solid', texture_scale:1};
+    case 'sphere': return {type:'sphere', label:'Sphère', position:[x,0,z], radius:0.8, motion:'dynamic', material:'rubber', color:'#38d1f0', texture:'checker', texture_scale:1};
+    case 'zone_water': return {type:'zone', label:'Bassin eau', position:[x,0,z], size:[12,1.6,12], yaw_deg:0, effect:{kind:'fluid', density:1000, linear_drag:2.5, angular_drag:1.8, flow:[0,0,0]}, color:'#248fe0', texture:'water', texture_scale:0.6};
+    case 'zone_bounce': return {type:'zone', label:'Bounce Pad', position:[x,0,z], size:[4,0.8,4], yaw_deg:0, effect:{kind:'bounce_pad', velocity:[0,14,0], preserve_horizontal:true}, color:'#7adb38', texture:'hazard', texture_scale:1};
+    case 'zone_grav': return {type:'zone', label:'Basse gravité', position:[x,0,z], size:[12,8,12], yaw_deg:0, effect:{kind:'gravity', gravity:[0,-2.5,0]}, color:'#8f57d1', texture:'grid', texture_scale:0.5};
+    case 'zone_wind': return {type:'zone', label:'Soufflerie', position:[x,0,z], size:[6,10,6], yaw_deg:0, effect:{kind:'wind', force:[0,2400,0], drag:1.5}, color:'#24a885', texture:'hazard', texture_scale:0.8};
+    case 'zone_ladder': return {type:'zone', label:'Échelle', position:[x,0,z], size:[1.6,5,0.6], yaw_deg:0, effect:{kind:'climbable', speed:5}, color:'#ebad29', texture:'metal', texture_scale:1};
+    case 'actor': return {type:'actor', label:'PNJ', position:[x,0.02,z], yaw_deg:0, color:'#24a885'};
+  }
+}
+
+function buildPalette() {
+  const el = document.getElementById('palette');
+  el.innerHTML = '';
+  for (const item of PALETTE) {
+    const b = document.createElement('button');
+    b.className = 'pal-btn';
+    b.innerHTML = `<span class="pal-dot" style="background:${item.color}"></span><span>${item.label}</span>`;
+    b.onclick = () => {
+      if (item.id === 'road') {
+        viewMode = '2d'; updateViewBtns();
+        roadDraft = [];
+        document.getElementById('roadBanner').classList.add('show');
+        draw();
+        return;
+      }
+      pushUndo();
+      const obj = createElement(item.id);
+      blueprint.elements.push(obj);
+      selected = blueprint.elements.length - 1;
+      switchTab('obj');
+      syncAll();
+    };
+    el.appendChild(b);
+  }
+}
+
+function finishRoadDraft() {
+  if (!roadDraft) return;
+  if (roadDraft.length >= 2) {
+    pushUndo();
+    blueprint.elements.push({
+      type: 'road',
+      label: 'Route',
+      points: roadDraft.map(p => [p[0], 0.08, p[1]]),
+      closed: roadDraft.length >= 3,
+      width: 14,
+      thickness: 0.16,
+      curbs: true,
+      barriers: false,
+      barrier_height: 1.1,
+      material: 'asphalt',
+      texture: 'asphalt',
+      texture_scale: 0.7
+    });
+    selected = blueprint.elements.length - 1;
+    switchTab('obj');
+  }
+  roadDraft = null;
+  document.getElementById('roadBanner').classList.remove('show');
+  syncAll();
+}
+
+function switchTab(name) {
+  document.querySelectorAll('.tab-btn').forEach(b => b.classList.toggle('active', b.dataset.tab === name));
+  document.querySelectorAll('.tab-body').forEach(d => d.classList.toggle('active', d.id === 'tab-' + name));
+}
+
+function renderHierarchy() {
+  const list = document.getElementById('hierarchy');
+  document.getElementById('objCount').textContent = blueprint.elements.length;
+  list.innerHTML = '';
+  const sp = document.createElement('div');
+  sp.className = 'h-item' + (selected === 'spawn' ? ' sel' : '');
+  sp.innerHTML = `<span class="pal-dot" style="background:#38bdf8;border-radius:50%"></span><span>Spawn Joueur</span>`;
+  sp.onclick = () => { selected = 'spawn'; switchTab('world'); renderHierarchy(); renderInspector(); draw(); };
+  list.appendChild(sp);
+
+  blueprint.elements.forEach((el, idx) => {
+    const row = document.createElement('div');
+    row.className = 'h-item' + (selected === idx ? ' sel' : '');
+    const title = el.label || (el.type + ' #' + (idx + 1));
+    row.innerHTML = `<span class="pal-dot" style="background:${elementColor(el)}"></span><span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${title}</span>`;
+    const del = document.createElement('button');
+    del.className = 'h-del';
+    del.textContent = '×';
+    del.onclick = ev => {
+      ev.stopPropagation();
+      pushUndo();
+      blueprint.elements.splice(idx, 1);
+      if (selected === idx) selected = null;
+      else if (typeof selected === 'number' && selected > idx) selected--;
+      syncAll();
+    };
+    row.appendChild(del);
+    row.onclick = () => { selected = idx; switchTab('obj'); renderHierarchy(); renderInspector(); draw(); };
+    list.appendChild(row);
+  });
+}
+
+function numField(label, val, step, onChange) {
+  const f = document.createElement('div');
+  f.className = 'field';
+  f.innerHTML = `<label>${label}</label>`;
+  const inp = document.createElement('input');
+  inp.type = 'number'; inp.step = step; inp.value = Number(val ?? 0).toFixed(step < 0.1 ? 2 : 1).replace(/\.0+$/,'');
+  inp.onchange = () => { const n = parseFloat(inp.value); if (Number.isFinite(n)) { pushUndo(); onChange(n); syncAll(false); } };
+  f.appendChild(inp);
+  return f;
+}
+
+function buildColorAndTextureUI(container, currentHex, currentTex, currentScale, onColor, onTex, onScale, onMat) {
+  if (onMat) {
+    const mf = document.createElement('div'); mf.className = 'field';
+    mf.innerHTML = `<label>Matériau physique rapide</label>`;
+    const chips = document.createElement('div'); chips.className = 'mat-chips';
+    for (const m of MATERIALS) {
+      const b = document.createElement('button'); b.className = 'mat-chip'; b.textContent = m;
+      b.onclick = () => { pushUndo(); onMat(m); syncAll(); };
+      chips.appendChild(b);
+    }
+    mf.appendChild(chips);
+    container.appendChild(mf);
+  }
+
+  const cf = document.createElement('div'); cf.className = 'field';
+  cf.innerHTML = `<label>Couleur</label>`;
+  const crow = document.createElement('div'); crow.className = 'row';
+  const picker = document.createElement('input'); picker.type = 'color'; picker.value = currentHex;
+  const hexIn = document.createElement('input'); hexIn.type = 'text'; hexIn.value = currentHex; hexIn.style.flex = '1';
+  picker.oninput = () => { hexIn.value = picker.value; onColor(picker.value); draw(); };
+  picker.onchange = () => { pushUndo(); onColor(picker.value); syncAll(false); };
+  hexIn.onchange = () => { pushUndo(); onColor(hexIn.value); syncAll(); };
+  crow.append(picker, hexIn);
+  cf.appendChild(crow);
+  const sw = document.createElement('div'); sw.className = 'swatches';
+  for (const h of QUICK_COLORS) {
+    const d = document.createElement('div'); d.className = 'swatch'; d.style.background = h;
+    d.onclick = () => { pushUndo(); onColor(h); syncAll(); };
+    sw.appendChild(d);
+  }
+  cf.appendChild(sw);
+  container.appendChild(cf);
+
+  if (onTex) {
+    const tf = document.createElement('div'); tf.className = 'field';
+    tf.innerHTML = `<label>Texture procédurale Vulkan</label>`;
+    const grid = document.createElement('div'); grid.className = 'tex-grid';
+    for (const t of TEXTURES) {
+      const card = document.createElement('div');
+      card.className = 'tex-card' + (currentTex === t ? ' sel' : '');
+      const cv = document.createElement('canvas'); cv.width = 56; cv.height = 28;
+      drawTexSwatch(cv, t, currentHex);
+      const sp = document.createElement('span'); sp.textContent = t;
+      card.append(cv, sp);
+      card.onclick = () => { pushUndo(); onTex(t); syncAll(); };
+      grid.appendChild(card);
+    }
+    tf.appendChild(grid);
+    container.appendChild(tf);
+  }
+  if (onScale) {
+    container.appendChild(numField('Échelle texture (texture_scale)', currentScale ?? 1, 0.1, onScale));
+  }
+}
+
+function renderInspector() {
+  const pane = document.getElementById('tab-obj');
+  pane.innerHTML = '';
+  if (typeof selected !== 'number' || !blueprint.elements[selected]) {
+    pane.innerHTML = `<div class="hint">Sélectionnez un objet sur le plan ou cliquez dans la palette à gauche pour en poser un.<br><br>Astuce : cliquez <b>Route (tracé)</b> pour dessiner un circuit multi-points avec vibreurs et barrières !</div>`;
+    return;
+  }
+  const el = blueprint.elements[selected];
+  const head = document.createElement('div'); head.className = 'row';
+  const lbl = document.createElement('input'); lbl.value = el.label || ''; lbl.placeholder = el.type; lbl.style.flex = '1';
+  lbl.onchange = () => { pushUndo(); el.label = lbl.value || undefined; syncAll(false); };
+  const btnDup = document.createElement('button'); btnDup.textContent = 'Dupl.'; btnDup.onclick = duplicateSelected;
+  const btnDel = document.createElement('button'); btnDel.className = 'danger'; btnDel.textContent = 'Suppr';
+  btnDel.onclick = () => { pushUndo(); blueprint.elements.splice(selected, 1); selected = null; syncAll(); };
+  head.append(lbl, btnDup, btnDel);
+  pane.appendChild(head);
+
+  // Position or Start/End
+  if (el.position) {
+    const g = document.createElement('div'); g.className = 'row3';
+    g.append(
+      numField('X (m)', el.position[0], 0.5, v => el.position[0] = v),
+      numField('Y (base)', el.position[1], 0.2, v => el.position[1] = v),
+      numField('Z (m)', el.position[2], 0.5, v => el.position[2] = v)
+    );
+    pane.appendChild(g);
+  }
+  if (el.size) {
+    const g = document.createElement('div'); g.className = 'row3';
+    g.append(
+      numField('Largeur', el.size[0], 0.5, v => el.size[0] = Math.max(0.1, v)),
+      numField('Hauteur', el.size[1], 0.5, v => el.size[1] = Math.max(0.05, v)),
+      numField('Profond.', el.size[2], 0.5, v => el.size[2] = Math.max(0.1, v))
+    );
+    pane.appendChild(g);
+  }
+  if (el.type === 'ramp') {
+    const g = document.createElement('div'); g.className = 'row3';
+    g.append(
+      numField('Largeur', el.width, 0.5, v => el.width = Math.max(0.5, v)),
+      numField('Hauteur', el.height, 0.2, v => el.height = Math.max(0.1, v)),
+      numField('Longueur', el.length, 0.5, v => el.length = Math.max(0.5, v))
+    );
+    pane.appendChild(g);
+  }
+  if (el.type === 'cylinder' || el.type === 'cone' || el.type === 'sphere') {
+    const g = document.createElement('div'); g.className = 'row2';
+    g.append(numField('Rayon', el.radius, 0.1, v => el.radius = Math.max(0.1, v)));
+    if (el.height !== undefined) g.append(numField('Hauteur', el.height, 0.2, v => el.height = Math.max(0.1, v)));
+    pane.appendChild(g);
+  }
+  if (el.yaw_deg !== undefined) {
+    const yf = document.createElement('div'); yf.className = 'field';
+    yf.innerHTML = `<label>Orientation Yaw (${Math.round(el.yaw_deg)}°)</label>`;
+    const r = document.createElement('div'); r.className = 'row';
+    const sl = document.createElement('input'); sl.type = 'range'; sl.min = -180; sl.max = 180; sl.step = 5; sl.value = el.yaw_deg; sl.style.flex = '1';
+    sl.oninput = () => { el.yaw_deg = parseFloat(sl.value); yf.querySelector('label').textContent = `Orientation Yaw (${Math.round(el.yaw_deg)}°)`; draw(); };
+    sl.onchange = () => { pushUndo(); syncAll(false); };
+    r.appendChild(sl);
+    for (const deg of [0, 90, 180, -90]) {
+      const b = document.createElement('button'); b.style.padding = '2px 5px'; b.textContent = deg + '°';
+      b.onclick = () => { pushUndo(); el.yaw_deg = deg; syncAll(); };
+      r.appendChild(b);
+    }
+    yf.appendChild(r);
+    pane.appendChild(yf);
+  }
+  if (el.type === 'box') {
+    const g = document.createElement('div'); g.className = 'row2';
+    g.append(
+      numField('Pitch (°)', el.pitch_deg || 0, 2, v => el.pitch_deg = v),
+      numField('Roll (°)', el.roll_deg || 0, 2, v => el.roll_deg = v)
+    );
+    pane.appendChild(g);
+  }
+  if (el.type === 'car') {
+    const pf = document.createElement('div'); pf.className = 'field';
+    pf.innerHTML = `<label>Modèle de voiture</label>`;
+    const sel = document.createElement('select');
+    for (const [val, txt] of [['sports_rwd','Sports Coupe (RWD)'],['rally_awd','Rallye 4x4 (AWD)'],['drift_car','Drift Spec (RWD)']]) {
+      const o = document.createElement('option'); o.value = val; o.textContent = txt; if (el.preset === val) o.selected = true; sel.appendChild(o);
+    }
+    sel.onchange = () => { pushUndo(); el.preset = sel.value; syncAll(); };
+    pf.appendChild(sel);
+    pane.appendChild(pf);
+    const chk = document.createElement('div'); chk.className = 'row2';
+    const sp = document.createElement('label'); sp.className = 'row';
+    const spIn = document.createElement('input'); spIn.type = 'checkbox'; spIn.checked = !!el.spoiler;
+    spIn.onchange = () => { pushUndo(); el.spoiler = spIn.checked; syncAll(false); };
+    sp.append(spIn, 'Aileron');
+    const au = document.createElement('label'); au.className = 'row';
+    const auIn = document.createElement('input'); auIn.type = 'checkbox'; auIn.checked = el.auto_transmission !== false;
+    auIn.onchange = () => { pushUndo(); el.auto_transmission = auIn.checked; syncAll(false); };
+    au.append(auIn, 'Boîte auto');
+    chk.append(sp, au);
+    pane.appendChild(chk);
+  }
+  if (el.type === 'road') {
+    const g = document.createElement('div'); g.className = 'row2';
+    g.append(
+      numField('Largeur (m)', el.width ?? 12, 0.5, v => el.width = Math.max(2, v)),
+      numField('Hauteur murs', el.barrier_height ?? 1.2, 0.1, v => el.barrier_height = Math.max(0.2, v))
+    );
+    pane.appendChild(g);
+    const chk = document.createElement('div'); chk.className = 'row';
+    for (const [k, label] of [['closed','Fermé'],['curbs','Vibreurs'],['barriers','Murets']]) {
+      const lb = document.createElement('label'); lb.className = 'row';
+      const cb = document.createElement('input'); cb.type = 'checkbox'; cb.checked = !!el[k];
+      cb.onchange = () => { pushUndo(); el[k] = cb.checked; syncAll(); };
+      lb.append(cb, label);
+      chk.appendChild(lb);
+    }
+    pane.appendChild(chk);
+    const pr = document.createElement('div'); pr.className = 'row';
+    const addP = document.createElement('button'); addP.textContent = '+ Point'; addP.style.flex = '1';
+    addP.onclick = () => {
+      pushUndo();
+      const last = el.points[el.points.length - 1] || [0,0.08,0];
+      el.points.push([last[0] + 15, last[1], last[2] + 10]);
+      syncAll();
+    };
+    const popP = document.createElement('button'); popP.textContent = '- Dernier point'; popP.style.flex = '1';
+    popP.onclick = () => { if (el.points.length > 2) { pushUndo(); el.points.pop(); syncAll(); } };
+    pr.append(addP, popP);
+    pane.appendChild(pr);
+  }
+  if (el.type === 'wall_stack') {
+    const g = document.createElement('div'); g.className = 'row3';
+    g.append(
+      numField('Lignes', el.rows, 1, v => el.rows = Math.max(1, Math.min(12, Math.round(v)))),
+      numField('Colonnes', el.cols, 1, v => el.cols = Math.max(1, Math.min(20, Math.round(v)))),
+      numField('Seuil casse', el.break_impulse ?? 0, 20, v => el.break_impulse = v > 0 ? v : undefined)
+    );
+    pane.appendChild(g);
+  }
+  if (el.type === 'stairs') {
+    const g = document.createElement('div'); g.className = 'row3';
+    g.append(
+      numField('Largeur', el.width, 0.5, v => el.width = Math.max(0.5, v)),
+      numField('Marches', el.steps, 1, v => el.steps = Math.max(1, Math.min(64, Math.round(v)))),
+      numField('H. marche', el.step_height ?? 0.25, 0.05, v => el.step_height = Math.max(0.05, v))
+    );
+    pane.appendChild(g);
+  }
+  if (el.type === 'building') {
+    const g = document.createElement('div'); g.className = 'row2';
+    g.append(
+      numField('Largeur porte', el.door_width ?? 0, 0.5, v => el.door_width = Math.max(0, v)),
+      numField('Épaisseur mur', el.wall_thickness ?? 0.4, 0.1, v => el.wall_thickness = Math.max(0.1, v))
+    );
+    pane.appendChild(g);
+  }
+  if (el.type === 'slalom' || el.type === 'bump_strip') {
+    const g = document.createElement('div'); g.className = 'row2';
+    g.append(numField('Nombre', el.count, 1, v => el.count = Math.max(2, Math.min(40, Math.round(v)))));
+    if (el.type === 'slalom') g.append(numField('Zigzag (m)', el.zigzag ?? 2, 0.2, v => el.zigzag = v));
+    else g.append(numField('Hauteur (m)', el.height ?? 0.14, 0.02, v => el.height = Math.max(0.04, v)));
+    pane.appendChild(g);
+  }
+
+  // Motion & physics fields for primitives
+  if (['box','cylinder','cone','sphere'].includes(el.type)) {
+    const mf = document.createElement('div'); mf.className = 'row2';
+    const mselWrap = document.createElement('div'); mselWrap.className = 'field';
+    mselWrap.innerHTML = `<label>Physique</label>`;
+    const msel = document.createElement('select');
+    for (const m of ['static','dynamic','kinematic']) {
+      const o = document.createElement('option'); o.value = m; o.textContent = m; if ((el.motion || 'static') === m) o.selected = true; msel.appendChild(o);
+    }
+    msel.onchange = () => { pushUndo(); el.motion = msel.value; syncAll(false); };
+    mselWrap.appendChild(msel);
+    mf.append(mselWrap);
+    if (el.type === 'box') mf.append(numField('Friction', el.friction ?? (MAT_DEFAULTS[el.material]?.friction ?? 0.7), 0.05, v => el.friction = Math.max(0, Math.min(5, v))));
+    pane.appendChild(mf);
+    if (['box','cylinder','sphere'].includes(el.type)) {
+      pane.appendChild(numField('Destructible (break_impulse, 0 = off)', el.break_impulse ?? 0, 20, v => el.break_impulse = v > 0 ? v : undefined));
+    }
+  }
+
+  const hasTex = !['car','slalom','actor'].includes(el.type);
+  const hasMat = !['car','slalom','bump_strip','zone','actor'].includes(el.type);
+  buildColorAndTextureUI(
+    pane,
+    elementColor(el),
+    elementTexture(el),
+    el.texture_scale ?? 1,
+    col => { el.color = col; },
+    hasTex ? t => { el.texture = t; } : null,
+    hasTex ? s => { el.texture_scale = Math.max(0.05, Math.min(100, s)); } : null,
+    hasMat ? m => { el.material = m; el.color = MAT_DEFAULTS[m].color; el.texture = MAT_DEFAULTS[m].texture; if (el.type === 'box') el.friction = MAT_DEFAULTS[m].friction; } : null
+  );
+}
+
+function renderWorldInspector() {
+  const pane = document.getElementById('tab-world');
+  pane.innerHTML = '';
+  const mf = document.createElement('div'); mf.className = 'row2';
+  const modeWrap = document.createElement('div'); modeWrap.className = 'field';
+  modeWrap.innerHTML = `<label>Mode physique</label>`;
+  const msel = document.createElement('select');
+  for (const [v, t] of [['driving','Conduite (9.81 m/s²)'],['fps','FPS (20 m/s²)']]) {
+    const o = document.createElement('option'); o.value = v; o.textContent = t; if (blueprint.mode === v) o.selected = true; msel.appendChild(o);
+  }
+  msel.onchange = () => { pushUndo(); blueprint.mode = msel.value; blueprint.gravity = msel.value === 'driving' ? 9.81 : 20.0; syncAll(); };
+  modeWrap.appendChild(msel);
+  mf.append(modeWrap, numField('Gravité (m/s²)', blueprint.gravity ?? (blueprint.mode === 'driving' ? 9.81 : 20), 0.5, v => blueprint.gravity = Math.max(0.5, v)));
+  pane.appendChild(mf);
+
+  const sp = document.createElement('div'); sp.className = 'row3';
+  sp.append(
+    numField('Spawn X', blueprint.spawn[0], 1, v => blueprint.spawn[0] = v),
+    numField('Spawn Y', blueprint.spawn[1], 0.1, v => blueprint.spawn[1] = v),
+    numField('Spawn Z', blueprint.spawn[2], 1, v => blueprint.spawn[2] = v)
+  );
+  pane.appendChild(sp);
+
+  const gs = document.createElement('div'); gs.className = 'row2';
+  gs.append(
+    numField('Sol Largeur (m)', blueprint.ground.size[0], 10, v => blueprint.ground.size[0] = Math.max(20, v)),
+    numField('Sol Profondeur (m)', blueprint.ground.size[1], 10, v => blueprint.ground.size[1] = Math.max(20, v))
+  );
+  pane.appendChild(gs);
+
+  const wrow = document.createElement('div'); wrow.className = 'row2';
+  const wlbl = document.createElement('label'); wlbl.className = 'row';
+  const wcb = document.createElement('input'); wcb.type = 'checkbox'; wcb.checked = !!blueprint.ground.walls;
+  wcb.onchange = () => { pushUndo(); blueprint.ground.walls = wcb.checked; syncAll(); };
+  wlbl.append(wcb, 'Murs périmètre');
+  wrow.append(wlbl, numField('Hauteur murs', blueprint.ground.wall_height ?? 2.8, 0.5, v => blueprint.ground.wall_height = Math.max(0.5, v)));
+  pane.appendChild(wrow);
+
+  buildColorAndTextureUI(
+    pane,
+    resolveHex(blueprint.ground.color, MAT_DEFAULTS[blueprint.ground.material || 'asphalt'].color),
+    blueprint.ground.texture || MAT_DEFAULTS[blueprint.ground.material || 'asphalt'].texture,
+    blueprint.ground.texture_scale ?? 0.6,
+    col => { blueprint.ground.color = col; },
+    t => { blueprint.ground.texture = t; },
+    s => { blueprint.ground.texture_scale = Math.max(0.05, Math.min(100, s)); },
+    m => { blueprint.ground.material = m; blueprint.ground.color = MAT_DEFAULTS[m].color; blueprint.ground.texture = MAT_DEFAULTS[m].texture; blueprint.ground.friction = MAT_DEFAULTS[m].friction; }
+  );
+}
+
+function draw2D() {
+  const w = canvas.width, h = canvas.height;
+  ctx.fillStyle = '#090d14';
+  ctx.fillRect(0, 0, w, h);
+
+  // Ground rectangle
+  const gw = blueprint.ground.size[0], gd = blueprint.ground.size[1];
+  const [x0, y0] = worldToScreen(-gw * 0.5, gd * 0.5);
+  const [x1, y1] = worldToScreen(gw * 0.5, -gd * 0.5);
+  const gHex = resolveHex(blueprint.ground.color, MAT_DEFAULTS[blueprint.ground.material || 'asphalt'].color);
+  const gTex = blueprint.ground.texture || MAT_DEFAULTS[blueprint.ground.material || 'asphalt'].texture;
+  ctx.save();
+  ctx.fillStyle = getPattern(gTex, gHex);
+  ctx.fillRect(x0, y0, x1 - x0, y1 - y0);
+  if (blueprint.ground.walls) {
+    ctx.strokeStyle = '#64748b'; ctx.lineWidth = 3;
+    ctx.strokeRect(x0, y0, x1 - x0, y1 - y0);
+  }
+  ctx.restore();
+
+  // Metric grid
+  const step = cam2d.zoom < 2.2 ? 20 : cam2d.zoom < 5 ? 10 : 5;
+  const [minX, maxZ] = screenToWorld(0, 0);
+  const [maxX, minZ] = screenToWorld(w, h);
+  ctx.lineWidth = 1;
+  for (let gx = Math.floor(minX / step) * step; gx <= maxX; gx += step) {
+    const [sx] = worldToScreen(gx, 0);
+    ctx.strokeStyle = gx === 0 ? 'rgba(56,189,248,0.35)' : 'rgba(255,255,255,0.06)';
+    ctx.beginPath(); ctx.moveTo(sx, 0); ctx.lineTo(sx, h); ctx.stroke();
+  }
+  for (let gz = Math.floor(minZ / step) * step; gz <= maxZ; gz += step) {
+    const [, sy] = worldToScreen(0, gz);
+    ctx.strokeStyle = gz === 0 ? 'rgba(248,113,113,0.35)' : 'rgba(255,255,255,0.06)';
+    ctx.beginPath(); ctx.moveTo(0, sy); ctx.lineTo(w, sy); ctx.stroke();
+  }
+
+  // Draw elements
+  blueprint.elements.forEach((el, idx) => {
+    const isSel = selected === idx;
+    const hex = elementColor(el);
+    const tex = elementTexture(el);
+    ctx.save();
+    if (el.type === 'road') {
+      const pts = el.points || [];
+      if (pts.length >= 2) {
+        const segs = el.closed ? pts.length : pts.length - 1;
+        const rw = (el.width || 12) * cam2d.zoom;
+        ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+        if (el.barriers) {
+          ctx.strokeStyle = '#94a3b8'; ctx.lineWidth = rw + (el.curbs ? 2.6 : 1.0) * cam2d.zoom;
+          strokePath(pts, el.closed);
+        }
+        if (el.curbs) {
+          ctx.strokeStyle = '#dc2626'; ctx.lineWidth = rw + 1.4 * cam2d.zoom;
+          ctx.setLineDash([8, 8]);
+          strokePath(pts, el.closed);
+          ctx.setLineDash([]);
+        }
+        ctx.strokeStyle = hex; ctx.lineWidth = rw;
+        strokePath(pts, el.closed);
+        ctx.strokeStyle = 'rgba(255,255,255,0.35)'; ctx.lineWidth = 1.5; ctx.setLineDash([10, 10]);
+        strokePath(pts, el.closed);
+        ctx.setLineDash([]);
+        // Waypoint handles
+        pts.forEach((p, pi) => {
+          const [sx, sy] = worldToScreen(p[0], p[2]);
+          ctx.fillStyle = isSel ? '#38bdf8' : 'rgba(255,255,255,0.75)';
+          ctx.beginPath(); ctx.arc(sx, sy, isSel ? 6 : 4, 0, Math.PI * 2); ctx.fill();
+          if (isSel) {
+            ctx.fillStyle = '#090d14'; ctx.font = 'bold 9px sans-serif'; ctx.textAlign = 'center';
+            ctx.fillText(pi + 1, sx, sy + 3);
+          }
+        });
+      }
+    } else if (el.type === 'slalom' || el.type === 'bump_strip') {
+      const [sx0, sy0] = worldToScreen(el.start[0], el.start[2]);
+      const [sx1, sy1] = worldToScreen(el.end[0], el.end[2]);
+      ctx.strokeStyle = hex; ctx.lineWidth = 2; ctx.setLineDash([5, 5]);
+      ctx.beginPath(); ctx.moveTo(sx0, sy0); ctx.lineTo(sx1, sy1); ctx.stroke();
+      ctx.setLineDash([]);
+      const n = Math.max(2, el.count || 5);
+      for (let i = 0; i < n; i++) {
+        const t = i / (n - 1);
+        const wx = el.start[0] + (el.end[0] - el.start[0]) * t;
+        const wz = el.start[2] + (el.end[2] - el.start[2]) * t;
+        const [px, py] = worldToScreen(wx, wz);
+        ctx.fillStyle = hex;
+        ctx.beginPath(); ctx.arc(px, py, 4, 0, Math.PI * 2); ctx.fill();
+      }
+      if (isSel) {
+        for (const [hx, hy] of [[sx0, sy0], [sx1, sy1]]) {
+          ctx.fillStyle = '#38bdf8'; ctx.beginPath(); ctx.arc(hx, hy, 6.5, 0, Math.PI * 2); ctx.fill();
+        }
+      }
+    } else if (el.position) {
+      const [sx, sy] = worldToScreen(el.position[0], el.position[2]);
+      ctx.translate(sx, sy);
+      ctx.rotate(((el.yaw_deg || 0) * Math.PI) / 180);
+      if (el.type === 'cylinder' || el.type === 'cone' || el.type === 'sphere' || el.type === 'actor') {
+        const r = Math.max(5, (el.radius || 0.6) * cam2d.zoom);
+        ctx.fillStyle = getPattern(tex, hex);
+        ctx.beginPath(); ctx.arc(0, 0, r, 0, Math.PI * 2); ctx.fill();
+        ctx.strokeStyle = isSel ? '#38bdf8' : '#e2e8f0'; ctx.lineWidth = isSel ? 2.5 : 1.2; ctx.stroke();
+      } else {
+        let bw = 4, bd = 4;
+        if (el.size) { bw = el.size[0]; bd = el.size[2]; }
+        else if (el.type === 'ramp') { bw = el.width; bd = el.length; }
+        else if (el.type === 'car') { bw = 1.9; bd = 4.3; }
+        else if (el.type === 'wall_stack') { bw = (el.cols || 4) * ((el.block_size?.[0] || 1.4) + 0.04); bd = el.block_size?.[2] || 0.6; }
+        else if (el.type === 'stairs') { bw = el.width || 4; bd = (el.steps || 8) * (el.step_depth || 0.6); }
+        const pw = Math.max(8, bw * cam2d.zoom), pd = Math.max(8, bd * cam2d.zoom);
+        const oy = el.type === 'stairs' ? -pd : -pd * 0.5;
+        ctx.globalAlpha = el.type === 'zone' ? 0.45 : 1.0;
+        ctx.fillStyle = el.type === 'car' ? hex : getPattern(tex, hex);
+        ctx.fillRect(-pw * 0.5, oy, pw, pd);
+        ctx.globalAlpha = 1.0;
+        if (el.type === 'car') {
+          ctx.fillStyle = '#0f172a';
+          ctx.fillRect(-pw * 0.36, -pd * 0.16, pw * 0.72, pd * 0.36);
+          ctx.fillStyle = '#fef08a';
+          ctx.fillRect(-pw * 0.42, -pd * 0.5, pw * 0.24, Math.max(2, pd * 0.08));
+          ctx.fillRect(pw * 0.18, -pd * 0.5, pw * 0.24, Math.max(2, pd * 0.08));
+        }
+        if (el.type === 'ramp' || el.type === 'car' || el.type === 'stairs') {
+          ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 1.8;
+          ctx.beginPath(); ctx.moveTo(0, oy + pd * 0.7); ctx.lineTo(0, oy + pd * 0.22);
+          ctx.moveTo(-4, oy + pd * 0.34); ctx.lineTo(0, oy + pd * 0.20); ctx.lineTo(4, oy + pd * 0.34); ctx.stroke();
+        }
+        ctx.strokeStyle = isSel ? '#38bdf8' : 'rgba(255,255,255,0.45)';
+        ctx.lineWidth = isSel ? 2.5 : 1.2;
+        ctx.strokeRect(-pw * 0.5, oy, pw, pd);
+      }
+    }
+    ctx.restore();
+  });
+
+  // Road draft preview
+  if (roadDraft && roadDraft.length > 0) {
+    ctx.save();
+    ctx.strokeStyle = '#38bdf8'; ctx.lineWidth = 3; ctx.setLineDash([6, 4]);
+    ctx.beginPath();
+    roadDraft.forEach((p, i) => {
+      const [sx, sy] = worldToScreen(p[0], p[1]);
+      if (i === 0) ctx.moveTo(sx, sy); else ctx.lineTo(sx, sy);
+    });
+    const [hx, hy] = worldToScreen(snapVal(hoverWorld.x), snapVal(hoverWorld.z));
+    ctx.lineTo(hx, hy);
+    ctx.stroke();
+    ctx.setLineDash([]);
+    roadDraft.forEach(p => {
+      const [sx, sy] = worldToScreen(p[0], p[1]);
+      ctx.fillStyle = '#38bdf8'; ctx.beginPath(); ctx.arc(sx, sy, 5, 0, Math.PI * 2); ctx.fill();
+    });
+    ctx.restore();
+  }
+
+  // Spawn marker
+  const [spx, spy] = worldToScreen(blueprint.spawn[0], blueprint.spawn[2]);
+  ctx.save();
+  ctx.fillStyle = '#38bdf8'; ctx.beginPath(); ctx.arc(spx, spy, 7, 0, Math.PI * 2); ctx.fill();
+  ctx.strokeStyle = selected === 'spawn' ? '#ffffff' : '#090d14'; ctx.lineWidth = 2; ctx.stroke();
+  ctx.fillStyle = '#fff'; ctx.font = 'bold 10px sans-serif'; ctx.fillText('SPAWN', spx + 10, spy + 3);
+  ctx.restore();
+}
+
+function strokePath(pts, closed) {
+  ctx.beginPath();
+  pts.forEach((p, i) => {
+    const [sx, sy] = worldToScreen(p[0], p[2]);
+    if (i === 0) ctx.moveTo(sx, sy); else ctx.lineTo(sx, sy);
+  });
+  if (closed) ctx.closePath();
+  ctx.stroke();
+}
+
+function project3D(x, y, z) {
+  const dx = x - cam3d.cx, dz = z - cam3d.cz;
+  const cy = Math.cos(cam3d.yaw), sy = Math.sin(cam3d.yaw);
+  const rx = dx * cy - dz * sy;
+  const rz = dx * sy + dz * cy;
+  const cp = Math.cos(cam3d.pitch), sp = Math.sin(cam3d.pitch);
+  const ry = y * cp - rz * sp;
+  const tz = y * sp + rz * cp + cam3d.dist;
+  if (tz < 2) return null;
+  const f = Math.min(canvas.width, canvas.height) * 0.95;
+  return [canvas.width * 0.5 + (rx * f) / tz, canvas.height * 0.5 - (ry * f) / tz, tz];
+}
+
+function draw3D() {
+  const w = canvas.width, h = canvas.height;
+  ctx.fillStyle = '#090f1a';
+  ctx.fillRect(0, 0, w, h);
+
+  const gw = blueprint.ground.size[0] * 0.5, gd = blueprint.ground.size[1] * 0.5;
+  const gCorners = [[-gw,0,-gd],[gw,0,-gd],[gw,0,gd],[-gw,0,gd]].map(p => project3D(p[0],p[1],p[2]));
+  if (gCorners.every(Boolean)) {
+    ctx.fillStyle = resolveHex(blueprint.ground.color, MAT_DEFAULTS[blueprint.ground.material || 'asphalt'].color);
+    ctx.beginPath();
+    gCorners.forEach((p,i) => i ? ctx.lineTo(p[0],p[1]) : ctx.moveTo(p[0],p[1]));
+    ctx.closePath(); ctx.fill();
+    ctx.strokeStyle = 'rgba(255,255,255,0.2)'; ctx.stroke();
+  }
+
+  // Collect 3D boxes to painter-sort back-to-front
+  const boxes = [];
+  const pushBox = (cx, by, cz, sx, sy, sz, yawDeg, hex, sel, alpha=1) => {
+    const p = project3D(cx, by + sy * 0.5, cz);
+    if (!p) return;
+    boxes.push({cx, by, cz, sx, sy, sz, yaw: (yawDeg||0)*Math.PI/180, hex, sel, alpha, depth: p[2]});
+  };
+  blueprint.elements.forEach((el, idx) => {
+    const hex = elementColor(el), sel = selected === idx;
+    if (el.type === 'box' || el.type === 'building' || el.type === 'zone') {
+      pushBox(el.position[0], el.position[1], el.position[2], el.size[0], el.size[1], el.size[2], el.yaw_deg, hex, sel, el.type==='zone'?0.4:1);
+    } else if (el.type === 'ramp') {
+      pushBox(el.position[0], el.position[1], el.position[2], el.width, el.height, el.length, el.yaw_deg, hex, sel);
+    } else if (el.type === 'car') {
+      pushBox(el.position[0], el.position[1] + 0.3, el.position[2], 1.85, 1.1, 4.3, el.yaw_deg, hex, sel);
+    } else if (el.type === 'cylinder' || el.type === 'cone') {
+      pushBox(el.position[0], el.position[1], el.position[2], el.radius*2, el.height, el.radius*2, el.yaw_deg, hex, sel);
+    } else if (el.type === 'sphere') {
+      pushBox(el.position[0], el.position[1], el.position[2], el.radius*2, el.radius*2, el.radius*2, 0, hex, sel);
+    } else if (el.type === 'wall_stack') {
+      const bw = (el.cols||4)*(el.block_size?.[0]||1.4), bh = (el.rows||3)*(el.block_size?.[1]||0.9), bd = el.block_size?.[2]||0.6;
+      pushBox(el.position[0], el.position[1], el.position[2], bw, bh, bd, el.yaw_deg, hex, sel);
+    } else if (el.type === 'stairs') {
+      const sd = (el.steps||8)*(el.step_depth||0.6), sh = (el.steps||8)*(el.step_height||0.25);
+      pushBox(el.position[0], el.position[1], el.position[2], el.width||4, sh, sd, el.yaw_deg, hex, sel);
+    } else if (el.type === 'road') {
+      const pts = el.points || [], segs = el.closed ? pts.length : Math.max(0, pts.length - 1);
+      for (let i = 0; i < segs; i++) {
+        const a = pts[i], b = pts[(i+1)%pts.length];
+        const dx = b[0]-a[0], dz = b[2]-a[2], len = Math.hypot(dx, dz);
+        const yaw = Math.atan2(dx, dz) * 180 / Math.PI;
+        pushBox((a[0]+b[0])*0.5, (a[1]+b[1])*0.5, (a[2]+b[2])*0.5, el.width||12, el.thickness||0.2, len + (el.width||12)*0.2, yaw, hex, sel);
+      }
+    }
+  });
+  boxes.sort((a,b) => b.depth - a.depth);
+  for (const b of boxes) {
+    const hw = b.sx*0.5, hd = b.sz*0.5, c = Math.cos(b.yaw), s = Math.sin(b.yaw);
+    const rot = (lx, ly, lz) => project3D(b.cx + lx*c + lz*s, b.by + ly, b.cz - lx*s + lz*c);
+    const v = [
+      rot(-hw,0,-hd), rot(hw,0,-hd), rot(hw,0,hd), rot(-hw,0,hd),
+      rot(-hw,b.sy,-hd), rot(hw,b.sy,-hd), rot(hw,b.sy,hd), rot(-hw,b.sy,hd)
+    ];
+    if (!v.every(Boolean)) continue;
+    ctx.save();
+    ctx.globalAlpha = b.alpha;
+    ctx.fillStyle = b.hex;
+    ctx.strokeStyle = b.sel ? '#38bdf8' : 'rgba(0,0,0,0.45)';
+    ctx.lineWidth = b.sel ? 2 : 1;
+    for (const face of [[0,1,5,4],[1,2,6,5],[2,3,7,6],[3,0,4,7],[4,5,6,7]]) {
+      ctx.beginPath();
+      face.forEach((fi, k) => k ? ctx.lineTo(v[fi][0], v[fi][1]) : ctx.moveTo(v[fi][0], v[fi][1]));
+      ctx.closePath();
+      ctx.fill(); ctx.stroke();
+    }
+    ctx.restore();
+  }
+}
+
+function draw() {
+  if (!blueprint) return;
+  if (viewMode === '2d') draw2D(); else draw3D();
+}
+
+function hitTest2D(wx, wz) {
+  // Check road waypoints / slalom endpoints first if selected
+  if (typeof selected === 'number' && blueprint.elements[selected]) {
+    const el = blueprint.elements[selected];
+    const tol = 10 / cam2d.zoom;
+    if (el.type === 'road') {
+      for (let i = 0; i < el.points.length; i++) {
+        if (Math.hypot(el.points[i][0] - wx, el.points[i][2] - wz) < tol) return { kind: 'road_pt', idx: selected, pt: i };
+      }
+    }
+    if (el.type === 'slalom' || el.type === 'bump_strip') {
+      if (Math.hypot(el.start[0] - wx, el.start[2] - wz) < tol) return { kind: 'end_pt', idx: selected, field: 'start' };
+      if (Math.hypot(el.end[0] - wx, el.end[2] - wz) < tol) return { kind: 'end_pt', idx: selected, field: 'end' };
+    }
+  }
+  if (Math.hypot(blueprint.spawn[0] - wx, blueprint.spawn[2] - wz) < 10 / cam2d.zoom) return { kind: 'spawn' };
+
+  for (let i = blueprint.elements.length - 1; i >= 0; i--) {
+    const el = blueprint.elements[i];
+    if (el.type === 'road') {
+      const pts = el.points || [], half = (el.width || 12) * 0.55;
+      const segs = el.closed ? pts.length : pts.length - 1;
+      for (let s = 0; s < segs; s++) {
+        const a = pts[s], b = pts[(s+1)%pts.length];
+        if (distToSeg(wx, wz, a[0], a[2], b[0], b[2]) <= half) return { kind: 'el', idx: i };
+      }
+    } else if (el.type === 'slalom' || el.type === 'bump_strip') {
+      if (distToSeg(wx, wz, el.start[0], el.start[2], el.end[0], el.end[2]) <= 3.5) return { kind: 'el', idx: i };
+    } else if (el.position) {
+      const rad = -((el.yaw_deg || 0) * Math.PI) / 180;
+      const dx = wx - el.position[0], dz = wz - el.position[2];
+      const lx = dx * Math.cos(rad) + dz * Math.sin(rad);
+      const lz = -dx * Math.sin(rad) + dz * Math.cos(rad);
+      let hw = 2, hd = 2;
+      if (el.size) { hw = el.size[0]*0.5; hd = el.size[2]*0.5; }
+      else if (el.type === 'ramp') { hw = el.width*0.5; hd = el.length*0.5; }
+      else if (el.type === 'car') { hw = 1.2; hd = 2.4; }
+      else if (el.radius) { hw = Math.max(1, el.radius); hd = Math.max(1, el.radius); }
+      else if (el.type === 'wall_stack') { hw = ((el.cols||4)*1.5)*0.5; hd = 1.2; }
+      else if (el.type === 'stairs') { hw = (el.width||4)*0.5; hd = ((el.steps||8)*0.6); }
+      if (Math.abs(lx) <= hw + 0.5 && Math.abs(lz) <= hd + 0.5) return { kind: 'el', idx: i };
+    }
+  }
+  return null;
+}
+
+function distToSeg(px, pz, ax, az, bx, bz) {
+  const dx = bx - ax, dz = bz - az, l2 = dx*dx + dz*dz;
+  if (l2 < 1e-6) return Math.hypot(px - ax, pz - az);
+  const t = Math.max(0, Math.min(1, ((px - ax)*dx + (pz - az)*dz) / l2));
+  return Math.hypot(px - (ax + t*dx), pz - (az + t*dz));
+}
+
+function scheduleCompile() {
+  clearTimeout(compileTimer);
+  compileTimer = setTimeout(async () => {
+    const pill = document.getElementById('statusPill');
+    try {
+      const r = await fetch('/api/compile', {
+        method: 'POST', headers: {'Content-Type':'application/json'},
+        body: JSON.stringify({ blueprint })
+      });
+      const d = await r.json();
+      if (d.ok) {
+        lastCompiledScene = d.scene;
+        pill.className = 'pill ok';
+        pill.textContent = `✓ Valide · ${d.summary.entities} ent. · ${d.summary.vehicles} voit.`;
+      } else {
+        pill.className = 'pill err';
+        pill.textContent = `✗ ${d.error}`;
+      }
+    } catch (e) {
+      pill.className = 'pill err';
+      pill.textContent = 'Erreur serveur local';
+    }
+  }, 180);
+}
+
+function syncAll(rebuildInspector=true) {
+  document.getElementById('mapName').value = blueprint.name;
+  document.getElementById('jsonBox').value = JSON.stringify(blueprint, null, 2);
+  renderHierarchy();
+  if (rebuildInspector) { renderInspector(); renderWorldInspector(); }
+  draw();
+  scheduleCompile();
+}
+
+function duplicateSelected() {
+  if (typeof selected !== 'number' || !blueprint.elements[selected]) return;
+  pushUndo();
+  const copy = JSON.parse(JSON.stringify(blueprint.elements[selected]));
+  if (copy.position) { copy.position[0] += 3; copy.position[2] += 3; }
+  else if (copy.points) copy.points = copy.points.map(p => [p[0]+5, p[1], p[2]+5]);
+  else if (copy.start && copy.end) { copy.start[0]+=3; copy.end[0]+=3; }
+  blueprint.elements.push(copy);
+  selected = blueprint.elements.length - 1;
+  syncAll();
+}
+
+function updateViewBtns() {
+  document.getElementById('btn2d').classList.toggle('active', viewMode === '2d');
+  document.getElementById('btn3d').classList.toggle('active', viewMode === '3d');
+}
+
+function resizeCanvas() {
+  const rect = canvas.parentElement.getBoundingClientRect();
+  canvas.width = Math.max(100, Math.floor(rect.width));
+  canvas.height = Math.max(100, Math.floor(rect.height));
+  draw();
+}
+
+canvas.addEventListener('contextmenu', e => e.preventDefault());
+canvas.addEventListener('mousedown', e => {
+  const rect = canvas.getBoundingClientRect();
+  const sx = e.clientX - rect.left, sy = e.clientY - rect.top;
+  if (viewMode === '3d') {
+    drag = { kind: 'orbit', sx, sy, yaw: cam3d.yaw, pitch: cam3d.pitch };
+    return;
+  }
+  if (e.button === 2 || e.button === 1) {
+    drag = { kind: 'pan', sx, sy, cx: cam2d.x, cz: cam2d.z };
+    return;
+  }
+  const [wx, wz] = screenToWorld(sx, sy);
+  if (roadDraft) {
+    roadDraft.push([snapVal(wx), snapVal(wz)]);
+    draw();
+    return;
+  }
+  const hit = hitTest2D(wx, wz);
+  if (!hit) {
+    selected = null;
+    drag = { kind: 'pan', sx, sy, cx: cam2d.x, cz: cam2d.z };
+    renderHierarchy(); renderInspector(); draw();
+    return;
+  }
+  if (hit.kind === 'spawn') {
+    selected = 'spawn'; switchTab('world');
+    pushUndo();
+    drag = { kind: 'spawn' };
+  } else if (hit.kind === 'road_pt') {
+    pushUndo();
+    drag = { kind: 'road_pt', idx: hit.idx, pt: hit.pt };
+  } else if (hit.kind === 'end_pt') {
+    pushUndo();
+    drag = { kind: 'end_pt', idx: hit.idx, field: hit.field };
+  } else {
+    selected = hit.idx; switchTab('obj');
+    const el = blueprint.elements[hit.idx];
+    pushUndo();
+    if (el.position) drag = { kind: 'move', idx: hit.idx, ox: el.position[0] - wx, oz: el.position[2] - wz };
+    else if (el.type === 'road') drag = { kind: 'move_road', idx: hit.idx, startX: wx, startZ: wz, orig: el.points.map(p => [...p]) };
+    else if (el.start && el.end) drag = { kind: 'move_line', idx: hit.idx, startX: wx, startZ: wz, origS: [...el.start], origE: [...el.end] };
+  }
+  renderHierarchy(); renderInspector(); draw();
+});
+
+canvas.addEventListener('dblclick', () => { if (roadDraft) finishRoadDraft(); });
+
+window.addEventListener('mousemove', e => {
+  const rect = canvas.getBoundingClientRect();
+  const sx = e.clientX - rect.left, sy = e.clientY - rect.top;
+  if (viewMode === '2d') {
+    const [wx, wz] = screenToWorld(sx, sy);
+    hoverWorld = { x: wx, z: wz };
+    document.getElementById('coordStatus').textContent = `X: ${wx.toFixed(1)} m · Z: ${wz.toFixed(1)} m`;
+    if (roadDraft) draw();
+  }
+  if (!drag) return;
+  if (drag.kind === 'orbit') {
+    cam3d.yaw = drag.yaw + (sx - drag.sx) * 0.008;
+    cam3d.pitch = Math.max(0.12, Math.min(1.45, drag.pitch + (sy - drag.sy) * 0.008));
+    draw(); return;
+  }
+  if (drag.kind === 'pan') {
+    cam2d.x = drag.cx - (sx - drag.sx) / cam2d.zoom;
+    cam2d.z = drag.cz + (sy - drag.sy) / cam2d.zoom;
+    draw(); return;
+  }
+  const [wx, wz] = screenToWorld(sx, sy);
+  if (drag.kind === 'spawn') {
+    blueprint.spawn[0] = snapVal(wx); blueprint.spawn[2] = snapVal(wz);
+  } else if (drag.kind === 'road_pt') {
+    const p = blueprint.elements[drag.idx].points[drag.pt];
+    p[0] = snapVal(wx); p[2] = snapVal(wz);
+  } else if (drag.kind === 'end_pt') {
+    const p = blueprint.elements[drag.idx][drag.field];
+    p[0] = snapVal(wx); p[2] = snapVal(wz);
+  } else if (drag.kind === 'move') {
+    const el = blueprint.elements[drag.idx];
+    el.position[0] = snapVal(wx + drag.ox); el.position[2] = snapVal(wz + drag.oz);
+  } else if (drag.kind === 'move_road') {
+    const dx = snapVal(wx - drag.startX), dz = snapVal(wz - drag.startZ);
+    blueprint.elements[drag.idx].points = drag.orig.map(p => [p[0] + dx, p[1], p[2] + dz]);
+  } else if (drag.kind === 'move_line') {
+    const dx = snapVal(wx - drag.startX), dz = snapVal(wz - drag.startZ);
+    blueprint.elements[drag.idx].start = [drag.origS[0]+dx, drag.origS[1], drag.origS[2]+dz];
+    blueprint.elements[drag.idx].end = [drag.origE[0]+dx, drag.origE[1], drag.origE[2]+dz];
+  }
+  draw();
+});
+
+window.addEventListener('mouseup', () => {
+  if (drag && !['pan','orbit'].includes(drag.kind)) syncAll();
+  drag = null;
+});
+
+canvas.addEventListener('wheel', e => {
+  e.preventDefault();
+  if (viewMode === '3d') {
+    cam3d.dist = Math.max(25, Math.min(500, cam3d.dist * (e.deltaY > 0 ? 1.12 : 0.89)));
+  } else {
+    cam2d.zoom = Math.max(0.8, Math.min(40, cam2d.zoom * (e.deltaY > 0 ? 0.88 : 1.14)));
+  }
+  draw();
+}, { passive: false });
+
+window.addEventListener('keydown', e => {
+  if (['INPUT','TEXTAREA','SELECT'].includes(document.activeElement.tagName)) return;
+  if (e.key === 'Enter' && roadDraft) { finishRoadDraft(); return; }
+  if (e.key === 'Escape' && roadDraft) { roadDraft = null; document.getElementById('roadBanner').classList.remove('show'); draw(); return; }
+  if (e.ctrlKey && e.key.toLowerCase() === 'z') { e.preventDefault(); undo(); }
+  else if (e.ctrlKey && e.key.toLowerCase() === 'y') { e.preventDefault(); redo(); }
+  else if (e.ctrlKey && e.key.toLowerCase() === 'd') { e.preventDefault(); duplicateSelected(); }
+  else if (e.ctrlKey && e.key.toLowerCase() === 's') { e.preventDefault(); saveMap(); }
+  else if (e.key === 'Delete' || e.key === 'Backspace') {
+    if (typeof selected === 'number') { pushUndo(); blueprint.elements.splice(selected, 1); selected = null; syncAll(); }
+  } else if (e.key.toLowerCase() === 'q' || e.key.toLowerCase() === 'e') {
+    if (typeof selected === 'number' && blueprint.elements[selected].yaw_deg !== undefined) {
+      pushUndo();
+      blueprint.elements[selected].yaw_deg = ((blueprint.elements[selected].yaw_deg || 0) + (e.key.toLowerCase() === 'e' ? 15 : -15) + 540) % 360 - 180;
+      syncAll();
+    }
+  } else if (e.key.toLowerCase() === 'v') {
+    viewMode = viewMode === '2d' ? '3d' : '2d'; updateViewBtns(); draw();
+  }
+});
+
+async function refreshSavedMaps() {
+  const sel = document.getElementById('savedMaps');
+  const r = await fetch('/api/maps');
+  const d = await r.json();
+  sel.innerHTML = `<option value="">Maps sauvegardées (${d.maps.length})...</option>`;
+  for (const name of d.maps) {
+    const o = document.createElement('option'); o.value = name; o.textContent = name;
+    sel.appendChild(o);
+  }
+}
+
+async function saveMap() {
+  blueprint.name = document.getElementById('mapName').value || 'custom-map';
+  const r = await fetch('/api/save', {
+    method: 'POST', headers: {'Content-Type':'application/json'},
+    body: JSON.stringify({ blueprint })
+  });
+  const d = await r.json();
+  const pill = document.getElementById('statusPill');
+  if (d.ok) {
+    pill.className = 'pill ok';
+    pill.textContent = `Sauvegardé : maps/${d.name}.scene.json`;
+    refreshSavedMaps();
+  } else {
+    pill.className = 'pill err';
+    pill.textContent = `✗ ${d.error}`;
+  }
+}
+
+async function launchVulkan(driving) {
+  blueprint.name = document.getElementById('mapName').value || 'custom-map';
+  const r = await fetch('/api/launch', {
+    method: 'POST', headers: {'Content-Type':'application/json'},
+    body: JSON.stringify({ blueprint, driving })
+  });
+  const d = await r.json();
+  const pill = document.getElementById('statusPill');
+  if (d.ok) {
+    pill.className = 'pill ok';
+    pill.textContent = `▶ Lancé (${d.summary.entities} ent., ${d.summary.vehicles} voit.)`;
+    refreshSavedMaps();
+  } else {
+    pill.className = 'pill err';
+    pill.textContent = `✗ ${d.error}`;
+  }
+}
+
+// Wire controls
+document.getElementById('mapName').onchange = e => { blueprint.name = e.target.value || 'custom-map'; syncAll(false); };
+document.getElementById('btnUndo').onclick = undo;
+document.getElementById('btnRedo').onclick = redo;
+document.getElementById('btnSave').onclick = saveMap;
+document.getElementById('btnPlayCar').onclick = () => launchVulkan(true);
+document.getElementById('btnPlayFps').onclick = () => launchVulkan(false);
+document.getElementById('btn2d').onclick = () => { viewMode = '2d'; updateViewBtns(); draw(); };
+document.getElementById('btn3d').onclick = () => { viewMode = '3d'; updateViewBtns(); draw(); };
+document.getElementById('btnCenter').onclick = () => { cam2d = {x:0,z:0,zoom:4.2}; cam3d = {yaw:0.65,pitch:0.58,dist:140,cx:0,cz:0}; draw(); };
+document.getElementById('btnRoadFinish').onclick = finishRoadDraft;
+document.getElementById('btnRoadCancel').onclick = () => { roadDraft = null; document.getElementById('roadBanner').classList.remove('show'); draw(); };
+document.querySelectorAll('.tab-btn').forEach(b => b.onclick = () => switchTab(b.dataset.tab));
+
+document.getElementById('presetSelect').onchange = e => {
+  const k = e.target.value; if (!k || !infoData) return;
+  pushUndo();
+  blueprint = JSON.parse(JSON.stringify(infoData.presets[k]));
+  selected = null;
+  e.target.value = '';
+  syncAll();
+};
+document.getElementById('savedMaps').onchange = async e => {
+  const name = e.target.value; if (!name) return;
+  const r = await fetch('/api/maps/' + encodeURIComponent(name));
+  const d = await r.json();
+  if (d.ok) { pushUndo(); blueprint = d.blueprint; selected = null; syncAll(); }
+  e.target.value = '';
+};
+
+document.getElementById('btnApplyJson').onclick = () => {
+  const fb = document.getElementById('aiFeedback');
+  try {
+    const parsed = JSON.parse(document.getElementById('jsonBox').value);
+    pushUndo();
+    blueprint = parsed;
+    selected = null;
+    fb.style.display = 'block'; fb.textContent = 'Blueprint JSON chargé dans l’éditeur.';
+    syncAll();
+  } catch (e) {
+    fb.style.display = 'block'; fb.textContent = 'Erreur JSON : ' + e.message;
+  }
+};
+document.getElementById('btnCopyJson').onclick = async () => {
+  await navigator.clipboard.writeText(JSON.stringify(blueprint, null, 2));
+  const fb = document.getElementById('aiFeedback'); fb.style.display = 'block'; fb.textContent = 'Blueprint JSON copié.';
+};
+document.getElementById('btnCopyPrompt').onclick = async () => {
+  const prompt = `Génère uniquement un JSON valide au format MapBlueprint pour fps-physics (sans markdown autour) en respectant ce schéma :\n\n${JSON.stringify(infoData.guide, null, 2)}\n\nConsignes : choisis des couleurs variées, des textures adaptées (${TEXTURES.join(', ')}), et place au moins une voiture si mode="driving".`;
+  await navigator.clipboard.writeText(prompt);
+  const fb = document.getElementById('aiFeedback'); fb.style.display = 'block'; fb.textContent = 'Prompt + guide IA copié dans le presse-papiers !';
+};
+document.getElementById('btnExportScene').onclick = () => {
+  if (!lastCompiledScene) return;
+  const blob = new Blob([JSON.stringify(lastCompiledScene, null, 2)], {type:'application/json'});
+  const a = document.createElement('a'); a.href = URL.createObjectURL(blob);
+  a.download = (blueprint.name || 'map') + '.scene.json'; a.click();
+};
+
+(async function init() {
+  buildPalette();
+  const r = await fetch('/api/info');
+  infoData = await r.json();
+  blueprint = JSON.parse(JSON.stringify(infoData.presets.circuit));
+  await refreshSavedMaps();
+  window.addEventListener('resize', resizeCanvas);
+  resizeCanvas();
+  syncAll();
+})();
+</script>
+</body>
+</html>

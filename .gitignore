@@ -11,6 +11,11 @@ perception/outputs/
 *.mp4
 *.avi
 *.csv
+# ... except the starter video used by the README and the demo recordings
+!repo/my-car-control/video/*.mp4
+!demo/*.mp4
+!demo/*.csv
+perception/fps-physics/target/
 
 # OS
 .DS_Store
