@@ -4,8 +4,33 @@ A lightweight, **KISS** (CPU-only, pure Python + OpenCV + NumPy) end-to-end auto
 
 ---
 
+## The Problem
+A 7 cm toy car sends the video of its small camera over Wi-Fi. A computer must turn this video into steering and throttle, fast enough to drive **as many laps as possible in 1 minute without leaving the lane**, with nobody touching the controls.
+
+It is hard because the picture arrives about 0.18 s late, the car has no other sensor, and this toy does not steer the same way on both sides (`10.5°` to the left, `27.3°` to the right).
+
+## Scope
+| In scope | Out of scope |
+|---|---|
+| Finding the road and its center line in the video, in real time | Traffic, traffic signs, several cars at once |
+| Steering and speed computed on a laptop, without a GPU | Computing on the car itself |
+| A simulator close to the real car, to develop without it | Photo-realistic simulation |
+| Driving the real car, with automatic safety stops | Other car models without measuring them first |
+| A phone page to run the race or drive by hand | An app to install from a store |
+
+## Where We Stand
+| Goal | State |
+|---|---|
+| Center line, wheel and speed drawn on a real video | Done |
+| Autonomous laps in the simulator, on wide tracks (45-55 cm) | Done, see the results below |
+| Real car driving by itself | Done on a plain mat (5 x 15 s and 1 x 60 s) |
+| Phone app | Done, tested with the simulator and with recorded video |
+| **One lap of the class play mat (11 cm road, hairpins) in under 1 minute** | **Not reached yet, even in the simulator.** The reason and the next step are in `docs/testing_and_benchmarks.md`, 3.7 |
+
+---
+
 ## Key Results at a Glance
-- **60-second autonomous race (hardened 3D simulator, 1:67.5 real-car calib):** **4.18 full laps** (`49.5 m`, `0.83 m/s`), **0 collisions**, **0 off-track**, **0 reverses** under `130 +/- 25 ms` variable RTSP latency, fisheye (`0.50`), JPEG/motion blur, specular floor glare, UDP drops, `15`-byte motor deadzone (`0.020 m/s/unit`), L/R steer asymmetry (`21.8° / 27.3°`), and uncalibrated trim/battery drag.
+- **60-second autonomous race (hardened 3D simulator, wide `track`):** **4.18 full laps** (`49.5 m`, `0.83 m/s`), **0 collisions**, **0 off-track**, **0 reverses** under `130 +/- 25 ms` variable RTSP latency, fisheye (`0.50`), JPEG/motion blur, specular floor glare, UDP drops, `15`-byte motor deadzone (`0.020 m/s/unit`), L/R steer asymmetry (`21.8° / 27.3°`), and uncalibrated trim/battery drag.
 - **Full Monaco circuit (hardened 3D simulator):** **1.00 lap in 63 s** (`62.1 m`, `0.98 m/s`), **0 collisions**, **0 off-track**.
 - **Real FPV video real-time overlay (`20260629103348.mp4`):** **~50 FPS on CPU** (`20.3 ms/frame` avg vs `40 ms` budget at `25 FPS`), generating the yellow centerline, `Wheel: XX%` / `Speed: XX%` HUD, and `time,frame,wheel,speed` CSV.
 - **Multi-seed benchmark (40 unseen runs, 10 worlds):** mean speed `0.56 -> 0.70 m/s`, time off the drivable area `9.8 % -> 1.4 %`, steering jitter halved (see `docs/testing_and_benchmarks.md`, 3.4).
@@ -34,6 +59,7 @@ voiture/
     ├── video_control_overlay.py           # Req 2a / To Do #6: yellow centerline + Wheel/Speed % on any video
     ├── drive_auto.py                      # Guideline 4: real-car autonomous RTSP/UDP runner + safety watchdog
     ├── real_car_calib.json                # Measured values of our car, loaded by default by drive_auto.py
+    ├── web_app.py + web_app.html          # Phone app: run and watch the race, or drive by hand
     ├── calibrate_car.py                   # Real-car calibration (checkerboard camera, RTSP latency, UDP drive)
     ├── simulator.py                       # Realistic 1:67.5 FPV simulator (fisheye, jitter, glare, overhangs, actuators)
     ├── fps_physics_bridge.py              # Pipelined bridge to Rust Rapier3D physics engine (1:67.5 Froude)
@@ -82,6 +108,23 @@ python autopilot.py --world track --seconds 60 \
     --map outputs/race_track_60s_map.png
 ```
 Available worlds: `track`, `suzuka`, `monaco`, `tapis`, `lab`, `desk` (plain dark mat on a desk, as in the real recordings) (add `--camo` for floor-colored poles, or `--clean` to disable camera/actuator impairments).
+
+---
+
+## Phone App
+Nothing to install, on the phone or on the computer. Try it without a car:
+```bash
+cd perception
+python web_app.py --sim track
+```
+The page opens on the computer with a QR code. Scan it with a phone **on the same network**. If Windows asks, allow Python on this network.
+
+- **Race:** choose 15, 30 or 60 s and press **Start race**. The computer does all the driving; the phone shows the video, the time left, the wheel and the speed, and can stop the car.
+- **Drive:** you drive, with four buttons. Refused during a race.
+- The car stops by itself when the time is up, when the video is lost (`> 0.6 s`), and when the phone is gone (`> 2.5 s`, or `0.4 s` after releasing a button in Drive).
+- Every race is saved in `perception/outputs/`: raw video, overlay video and CSV.
+
+With the real car, connect the computer to the car's Wi-Fi and run `python web_app.py`. The phone must reach the computer: use a second network of the computer (cable or another Wi-Fi), or join the car's Wi-Fi with the phone (not tried yet).
 
 ---
 

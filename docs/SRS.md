@@ -6,6 +6,8 @@ This document specifies the requirements for an end-to-end, camera-only autonomo
 
 **Primary objective:** Given only the live monocular FPV video stream, compute and execute real-time steering and speed commands so the car completes **at least one full lap in under 60 seconds** without leaving the lane, and maximizes total laps within 1 minute — with **zero human in the loop** during autonomous runs.
 
+**Current state:** reached in the simulator on wide tracks (45-55 cm); **not reached yet on the class play mat** (11 cm road with hairpins), see `testing_and_benchmarks.md`, 3.7.
+
 **Target audience (KISS):** Designed to be understandable, reproducible, and runnable by any engineering or science student using standard Python (`opencv-python`, `numpy`) without heavy robotics middleware (no ROS or GPU required).
 
 ---
@@ -46,6 +48,7 @@ This document specifies the requirements for an end-to-end, camera-only autonomo
 | **FR-5** | **Realistic FPV Simulation (To Do 4):** Provide a physics-backed 3D simulator replicating real FPV car impairments: fisheye barrel distortion, RTSP latency with causal jitter, frame drops, motion blur/JPEG degradation, actuator trim/backlash/deadzone/battery drag, UDP drops, floor glare/seams/shadows, and 3D overhangs. | `simulator.py` + `fps_physics_bridge.py` + `test_regression.py`. |
 | **FR-6** | **Full Race Recording (To Do 9):** Record original raw video (`.mp4`), overlay video (`.mp4`), and exact per-frame CSV (`time,frame,wheel,speed`) at the original video frame rate, automatically timestamped (`_YYYY-MM-DD_HH-MM-SS`). | Verify all 3 output files and CSV schema/row count on every run. |
 | **FR-7** | **Real-Car Calibration & Autonomous Runner (Guideline 4):** Provide a calibration tool (`calibrate_car.py`: OpenCV checkerboard, RTSP flash latency, guided UDP deadzone/trim/speed) and a real-car controller (`drive_auto.py`) with a UDP heartbeat of at least 20 Hz, using the measured values of the car (`real_car_calib.json`). | Unit tests (`TestCalibrationToolUnit`, `TestCarDriverUnit`, watchdog tests) + runs on the physical car. |
+| **FR-8** | **Phone App:** Web page served by the computer, nothing to install: start, stop and watch an autonomous race, or drive by hand in a separate mode that is refused during a race. Works with the car and with the simulator. | `TestWebAppUnit` + full scenario with a recorded video (stop, phone lost, video lost, time up). |
 
 ---
 

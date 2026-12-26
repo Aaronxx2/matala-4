@@ -12,8 +12,8 @@ Rather than using a black-box neural network that overfits a single floor color 
    - `latency`: Screen-flash RTSP measurement -> measures median latency & jitter for the Smith predictor.
    - `drive`: Guided UDP protocol -> measures throttle stiction deadzone, steering trim bias, and `mps_per_throttle_unit`.
 3. **Closed-Loop Controller Parameters (`perception/autopilot.py`):**
-   - `HALF_WIDTH_M = 0.08 m`: car half-width + safety margin.
-   - `T_EDGE = 0.8 s (+ 0.5 * latency_s)` & `A_LAT_MAX = 1.5 m/s^2`: automatic corner speed modulation (fast on straights, braking before hairpins).
+   - `HALF_WIDTH_M = 0.036 m`: car half-width + safety margin.
+   - `T_EDGE = 0.62 s (+ 0.5 * latency_s)` & `A_LAT_MAX = 1.8 m/s^2`: automatic corner speed modulation (fast on straights, braking before hairpins).
    - Two interchangeable planners benchmarked side-by-side: **Vectorized Tentacles (`arcs`, default)** vs **F1TENTH Disparity Extender (`disparity`)**.
 
 ---
@@ -23,7 +23,7 @@ We enforce a 4-tier verification pyramid (`perception/test_regression.py` + vali
 
 | Tier | Tool / Command | What It Verifies |
 |---|---|---|
-| **1. Fast Unit Tests (~3.5 s)** | `python test_regression.py` (25 tests) | Exact fisheye undistort inverse, JSON calibration roundtrip, RTSP duplicate-frame detection & `span` scaling, vectorized vs scalar arc parity, Smith predictor rollout signs, actuator deadzone/trim/backlash, causal latency jitter monotonicity, 3D overhang obstacle classification, yellow lane centerline & `Wheel %`/`Speed %` mapping, RTSP watchdog safety, throttle and reverse limits on the real car, output timestamping. |
+| **1. Fast Unit Tests (~3.5 s)** | `python test_regression.py` (28 tests) | Exact fisheye undistort inverse, JSON calibration roundtrip, RTSP duplicate-frame detection & `span` scaling, vectorized vs scalar arc parity, Smith predictor rollout signs, actuator deadzone/trim/backlash, causal latency jitter monotonicity, 3D overhang obstacle classification, yellow lane centerline & `Wheel %`/`Speed %` mapping, RTSP watchdog safety, throttle and reverse limits on the real car, phone app rules (who may drive, when the car stops), output timestamping. |
 | **2. Perception Ground-Truth Validation** | `python validate_sim.py --world lab` | Compares estimated speed, yaw rate, steering angle, and floor coverage against 3D physics ground truth (`RMSE`, correlation, regression slope) in both `--clean` and real-camera degraded modes. |
 | **3. Closed-Loop Simulation Benchmarks (Integration)** | `python test_regression.py --integration` & `autopilot.py` | Full autonomous laps on `track`, `monaco`, `suzuka`, and `lab --camo` under: (a) clean ideal camera, (b) real-camera impairments, (c) fully hardened sim (jitter + actuator defects + glare/seams/overhangs), and (d) **non-oracle miscalibration** (wrong fisheye & latency). |
 | **4. Real FPV Video Throughput & Overlay Check** | `python video_control_overlay.py <real_video>` | Verifies real-time CPU latency (`< 40 ms/frame`), yellow centerline stability, `Wheel %` / `Speed %` sanity, and exact CSV (`time,frame,wheel,speed`) schema on real hardware footage. |
@@ -40,6 +40,8 @@ We enforce a 4-tier verification pyramid (`perception/test_regression.py` + vali
 | Median floor detected | `39 %` | `33 %` | **`40 %`** |
 
 ### 3.2 Autonomous Driving Benchmarks (`autopilot.py`, `arcs` planner)
+First version of the pilot (2026-12-02), before the car was measured. The current version drives 4.18 laps in 60 s on `track` (`demo/`).
+
 | Scenario | Duration | Laps | Distance | Mean Speed | Collisions | Off-Track | Reverse Frames | Max Centerline Offset |
 |---|---|---|---|---|---|---|---|---|
 | `track` (`--clean`) | 25 s | `1.32` | `16.1 m` | `0.65 m/s` | `0` | `0` | `0 / 625` | `0.13 m` / `0.28 m` |
@@ -136,8 +138,24 @@ A longer run on the same mat, `--race-seconds 60` with the default throttle limi
 Not tested yet: laps of a painted circuit with the physical car (no circuit was available). The recordings of these runs were made in a private room and are not published.
 
 
+### 3.7 The Class Play Mat: Not Solved Yet
+The track of the assignment photo is a 1.00 x 0.70 m play mat (`tapis` in the simulator): 3.5 m per lap, a road 10.7 cm wide, hairpins with a center line of about 5 cm radius. Simulated car with the measured defects, 60 s per run, 3 seeds per direction. Progress is counted along the road, so shortcuts do not count.
+
+| Direction | Best progress | Full laps | Time out of the lane | Time on the wrong stretch of road |
+| :--- | :---: | :---: | :---: | :---: |
+| Of the arrows painted on the mat | 0.63 lap | **0 / 3** | 11-25 % | 40-65 % |
+| Opposite | 0.39 lap | **0 / 3** | 4-38 % | 0-3 % |
+
+`autopilot.py` prints more laps on this world (for example 1.31), because it takes the nearest point of the road and counts shortcuts.
+
+Two separate reasons:
+1. **The pilot does not know the route.** It avoids edges and goes where there is room. Where two stretches of road are separated only by a thin line, it crosses over and leaves in the wrong direction.
+2. **The car cannot take the hairpins in one go.** Its smallest radius is 7.8 cm to the right and 21.6 cm to the left, so every left hairpin needs several forward and reverse moves.
+
+Next step before the race in class: give the pilot the map of the mat, keep track of the position of the car on it, and plan the hairpins as several moves. The vision part is ready: on the two pictures of the assignment, the road is found between its borders and the dashed line is accepted as road.
+
 ## 4. Conclusion (To Do #11)
-The framework meets all software, simulation, and real-time requirements of **Ex4 — The Amazing Race**:
-- **Pass criteria exceeded in simulation:** Completes **4.18 clean laps in 60 seconds** on the hardened `track` simulator (`0` collisions, `0` off-track, `0` reverses) and completes full technical circuits like **Monaco** (`63.6 m` lap) without leaving the lane.
+The framework runs from the video to the wheels in real time, in the simulator and on the real car. The minimum of **Ex4 — The Amazing Race**, one full lap, is reached on wide simulated tracks but **not yet on the class play mat** (3.7):
+- **Wide tracks in simulation:** Completes **4.18 clean laps in 60 seconds** on the hardened `track` simulator (`0` collisions, `0` off-track, `0` reverses) and completes full technical circuits like **Monaco** (`63.6 m` lap) without leaving the lane.
 - **Real-time on real footage:** Runs at **~50 FPS on CPU** (`~20 ms/frame`) on the real FPV car video, producing the yellow lane centerline, `Wheel %` / `Speed %` HUD, and full timestamped `time,frame,wheel,speed` logs.
 - **Ready for live TA deployment:** Our car is measured (3.5) and has driven by itself on a mat (3.6). `drive_auto.py --race-seconds 60 --record-prefix outputs/race` starts a live race with full safety interlocks (manual standby, instant emergency stop, RTSP watchdog) and complete race recording.
