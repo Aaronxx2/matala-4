@@ -2,7 +2,8 @@
 
 Connects to the car's RTSP video stream in a dedicated background thread (draining
 buffered frames so the control loop always acts on the newest image), runs the
-perception + Smith-predictor autopilot loop, and sends 16-byte UDP packets at 20 Hz.
+perception + Smith-predictor autopilot loop, and sends 16-byte UDP packets at 25 Hz.
+The measured values of the car (camera, delay, motor, steering) are in `real_car_calib.json`.
 
 Safety features:
   - Starts in safe STANDBY (manual) mode.
@@ -12,15 +13,17 @@ Safety features:
   - Optional full race recording: saves raw video, overlay video, and CSV (time,frame,wheel,speed).
 
 Usage:
-    python drive_auto.py --calib calib.json --race-seconds 60 --record-prefix outputs/race
+    python drive_auto.py                                                       # then M = drive, SPACE = stop
+    python drive_auto.py --race-seconds 60 --record-prefix outputs/race        # timed and recorded race
 """
 from __future__ import annotations
 
 import argparse
 import csv
 from datetime import datetime
-import json
+import math
 import os
+from pathlib import Path
 import socket
 import threading
 import time
@@ -32,8 +35,9 @@ from autopilot import (
     LEFT_LOCK_DEG,
     MPS_PER_THROTTLE_UNIT,
     RIGHT_LOCK_DEG,
-    STOP_M,
+    THR_STOP,
     THROTTLE_DEADZONE,
+    V_MIN,
     Autopilot,
     commands_to_percent,
     steer_to_car,
@@ -41,6 +45,7 @@ from autopilot import (
 from calibrate_car import send_drive, stop_car
 from perception import (
     H,
+    MAX_STEER_DEG,
     W,
     CameraUndistorter,
     FloorDetector,
@@ -60,7 +65,17 @@ DEFAULT_CAR_IP = "172.16.11.1"
 DEFAULT_CONTROL_PORT = 23458
 DEFAULT_RTSP_URL = "rtsp://172.16.11.1/live/ch00_1"
 WATCHDOG_TIMEOUT_S = 0.6
-HEARTBEAT_INTERVAL_S = 0.05  # 20 Hz UDP heartbeat
+HEARTBEAT_INTERVAL_S = 0.04  # 25 Hz UDP heartbeat, as during the measurements of the car
+DEFAULT_CALIB = Path(__file__).resolve().parent / "real_car_calib.json"
+
+# Throttle on the real car, in bytes from neutral (tried on the car on 2026-12-23).
+THR_SLOW = 22                # slowest forward throttle that reliably moves the car
+THR_MAX = 30                 # default forward limit in a straight line
+THR_LIMIT = 48               # never above this, whatever --max-throttle says
+THR_REVERSE = 21             # reverse is blind (no rear camera): keep it slow
+CORNER_BOOST = 6             # extra throttle at full lock, or the car stalls in tight bends
+FULL_SPEED_MPS = 0.55        # planned speed that gets the full throttle limit
+LOW_FLOOR = 0.08             # less floor than this in the picture: nose against a wall or furniture
 
 
 class LatestFrameGrabber:
@@ -124,58 +139,104 @@ def compute_watchdog_command(
     return steer, throttle, False
 
 
+class CarDriver:
+    """Camera image in, command for the real car out: perception, pilot, then measured motor and steering."""
+
+    def __init__(self, calib: str | Path = DEFAULT_CALIB, fps: float = 25.0, max_throttle: int = THR_MAX, **pilot_args):
+        cfg = load_calib_flat(calib)
+        self.fps = fps
+        self.max_throttle = max(THR_SLOW, int(max_throttle))
+        self.mps_per_unit = float(cfg.get("mps_per_throttle_unit", MPS_PER_THROTTLE_UNIT))
+        self.deadzone = float(cfg.get("throttle_deadzone", THROTTLE_DEADZONE))
+        self.locks = (float(cfg.get("max_steer_left_deg", LEFT_LOCK_DEG)), float(cfg.get("max_steer_right_deg", RIGHT_LOCK_DEG)))
+        self.steer_args = (cfg.get("steer_span_bytes"), int(cfg.get("steer_deadzone_bytes", 16)), cfg.get("steer_map"), *self.locks)
+        self.pilot_args = dict(
+            stop_m=0.10,
+            latency_ms=float(cfg.get("loop_delay_ms", cfg.get("latency_ms", 130.0))),
+            steer_trim_deg=float(cfg.get("steer_trim_deg", 0.0)),
+            left_lock_deg=self.locks[0],
+            right_lock_deg=self.locks[1],
+            flow_speed=bool(cfg.get("flow_speed_ok", True)),
+        )
+        for arg, key in (("acc_rate", "motor_acc_rate"), ("brake_tau", "motor_brake_tau_s")):
+            if key in cfg:
+                self.pilot_args[arg] = float(cfg[key])
+        self.pilot_args.update(pilot_args)
+        self.undistort = CameraUndistorter(0.0, str(calib))
+        self.floor, self.motion, self.filt = FloorDetector(), MotionEstimator(), StateFilter(fps)
+        self.at_rest, self.fuse = StillDetector(), ObstacleFusion()
+        self.engage()
+
+    def engage(self) -> None:
+        """Start driving afresh: forget the commands and manoeuvres of the previous run."""
+        self.pilot = Autopilot(fps=self.fps, **self.pilot_args)
+        self.wheel = 128             # steering wanted by the pilot (128 +- 64), before the servo correction
+        self.v_cmd = 0.0             # speed really requested from the motor (m/s)
+        self.low_floor = 0           # images in a row with almost no floor
+
+    def see(self, raw: np.ndarray, dt: float | None = None) -> None:
+        """Perception on one 960x540 camera image. `dt`: time since the previous one (s)."""
+        self.dt = dt
+        self.frame = self.undistort(raw)
+        mask, boundary = self.floor(self.frame)
+        self.a, w, _, self.tracks = self.motion(self.frame, mask)
+        self.mask, self.boundary = self.fuse(mask, boundary, self.motion.obstacles)
+        self.state = self.filt.update(self.a, w, dt=dt)
+        self.state.still = self.at_rest(raw, dt or 1.0 / self.fps)
+
+    def drive(self) -> tuple[int, int]:
+        """-> (steering byte, throttle byte) for the car, from the last image seen."""
+        p = self.pilot
+        wheel, thr = p.decide(self.mask, self.boundary, self.state, self.floor.seen, dropped=self.motion.dropped, dt=self.dt)
+        if float((self.mask > 0).mean()) < LOW_FLOOR:            # never push forward; back out if it lasts
+            self.low_floor += 1
+            busy = p.reverse_left or p.esc_pause_left or p._settle_left
+            if self.low_floor >= 10 and float(p.lengths.max()) < p.stop_m and not p.no_reverse and not busy:
+                wheel, thr = p.request_reverse(p._open_reverse_delta(self.boundary), duration_s=0.32)
+            elif thr > THR_STOP:
+                thr = THR_STOP
+        else:
+            self.low_floor = 0
+        self.wheel = wheel
+        steer, thr = self.to_car(wheel, thr, p.v_target)
+        units = max(0.0, abs(thr - 128) - self.deadzone)
+        self.v_cmd = math.copysign(units * self.mps_per_unit, thr - 128)
+        p.note_applied(self.v_cmd)                               # the throttle was remapped: tell the pilot
+        return steer, thr
+
+    def to_car(self, wheel: int, thr: int, v_target: float) -> tuple[int, int]:
+        """Pilot command -> bytes for the servo and the motor of the real car."""
+        sn = float(np.clip((wheel - 128) / 64.0, -1.0, 1.0))
+        turn = sn * (self.locks[0] if sn < 0 else self.locks[1]) / MAX_STEER_DEG
+        boost = int(round(CORNER_BOOST * turn * turn))
+        if thr < THR_STOP:
+            thr = 128 - THR_REVERSE - min(boost, 3)
+        elif thr > THR_STOP:
+            frac = float(np.clip((v_target - V_MIN) / (FULL_SPEED_MPS - V_MIN), 0.0, 1.0))
+            thr = 128 + min(THR_SLOW + round(frac * (self.max_throttle - THR_SLOW)) + boost,
+                            self.max_throttle + CORNER_BOOST, THR_LIMIT)
+        return steer_to_car(wheel, *self.steer_args), int(thr)
+
+
 def main() -> None:
     ap = argparse.ArgumentParser(description="Real-time autonomous controller for the WiFi FPV RC car")
     ap.add_argument("--ip", default=DEFAULT_CAR_IP, help="car IP address")
     ap.add_argument("--port", type=int, default=DEFAULT_CONTROL_PORT, help="car UDP control port")
     ap.add_argument("--rtsp", default=DEFAULT_RTSP_URL, help="car RTSP video stream URL")
-    ap.add_argument("--calib", help="JSON calibration file from calibrate_car.py")
-    ap.add_argument("--fisheye", type=float, default=0.0, help="barrel distortion strength if no calib JSON")
-    ap.add_argument("--latency-ms", type=float, default=None, help="override RTSP latency assumption (ms)")
-    ap.add_argument("--planner", choices=["arcs", "disparity"], default="arcs")
-    ap.add_argument("--stop-distance", type=float, default=STOP_M)
+    ap.add_argument("--calib", default=str(DEFAULT_CALIB), help="JSON calibration file (default: the measured values of our car)")
+    ap.add_argument("--max-throttle", type=int, default=THR_MAX,
+                    help=f"forward throttle limit in a straight line, {THR_SLOW} (slow) to {THR_LIMIT} (default {THR_MAX})")
     ap.add_argument("--no-reverse", action="store_true", help="disable reverse recovery manoeuvres")
     ap.add_argument("--race-seconds", type=float, default=0.0, help="auto-stop after N seconds in AUTO (e.g. 60)")
     ap.add_argument("--record-prefix", help="save timestamped _raw.mp4, _overlay.mp4 and _commands.csv")
     ap.add_argument("--debug", action="store_true", help="show full perception mask + tentacles on overlay")
     args = ap.parse_args()
 
-    calib_cfg = {}
-    if args.calib:
-        calib_cfg = load_calib_flat(args.calib)
-
     grabber = LatestFrameGrabber(args.rtsp)
     fps = grabber.fps if 5.0 <= grabber.fps <= 60.0 else 25.0
     sock = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
 
-    undistort = CameraUndistorter(args.fisheye, args.calib)
-    latency_ms = float(args.latency_ms) if args.latency_ms is not None else float(
-        calib_cfg.get("loop_delay_ms", calib_cfg.get("latency_ms", 130.0)))
-    steer_map = calib_cfg.get("steer_map")
-    left_lock = float(calib_cfg.get("max_steer_left_deg", LEFT_LOCK_DEG))
-    right_lock = float(calib_cfg.get("max_steer_right_deg", RIGHT_LOCK_DEG))
-    floor = FloorDetector()
-    motion = MotionEstimator()
-    filt = StateFilter(fps)
-    at_rest = StillDetector()
-    fuse = ObstacleFusion()
-    pilot = Autopilot(
-        fps=fps,
-        stop_m=args.stop_distance,
-        planner=args.planner,
-        latency_ms=latency_ms,
-        steer_trim_deg=float(calib_cfg.get("steer_trim_deg", 0.0)),
-        mps_per_unit=float(calib_cfg.get("mps_per_throttle_unit", MPS_PER_THROTTLE_UNIT)),
-        throttle_deadzone=float(calib_cfg.get("throttle_deadzone", THROTTLE_DEADZONE)),
-        no_reverse=args.no_reverse,
-        left_lock_deg=left_lock,
-        right_lock_deg=right_lock,
-        flow_speed=bool(calib_cfg.get("flow_speed_ok", True)),
-        **{k: float(calib_cfg[c]) for k, c in (("acc_rate", "motor_acc_rate"), ("brake_tau", "motor_brake_tau_s"))
-           if c in calib_cfg},
-    )
-    steer_span = int(calib_cfg["steer_span_bytes"]) if "steer_span_bytes" in calib_cfg else None
-    steer_dz = int(calib_cfg.get("steer_deadzone_bytes", 16))
+    car = CarDriver(args.calib, max_throttle=args.max_throttle, no_reverse=args.no_reverse)
 
     stamp = datetime.now().strftime("%Y-%m-%d_%H-%M-%S")
     raw_path = overlay_path = csv_path = None
@@ -222,17 +283,8 @@ def main() -> None:
                 if raw_writer:
                     raw_writer.write(raw_resized)
 
-                frame = undistort(raw_resized)
-                mask, boundary = floor(frame)
-                a, w, _, tracks = motion(frame, mask)
-                mask, boundary = fuse(mask, boundary, motion.obstacles)
-                state = filt.update(a, w, dt=dt)
-                state.still = at_rest(raw_resized, dt or 1.0 / fps)
-                if auto_mode:
-                    auto_steer, auto_thr = pilot.decide(mask, boundary, state, floor.seen, dropped=motion.dropped, dt=dt)
-                else:
-                    pilot.stuck = pilot.blocked = pilot.reverse_left = pilot.esc_pause_left = 0
-                    auto_steer, auto_thr = 128, 128
+                car.see(raw_resized, dt)
+                auto_steer, auto_thr = car.drive() if auto_mode else (128, 128)
 
                 if auto_mode and args.race_seconds > 0.0 and (now - auto_start_ts) >= args.race_seconds:
                     print(f"Race timer ({args.race_seconds:.0f}s) reached — stopping safely.")
@@ -246,25 +298,22 @@ def main() -> None:
                     auto_mode = False
                     manual_steer, manual_thr = 128, 128
 
-                wheel_pct, speed_pct = commands_to_percent(
-                    cmd_steer,
-                    pilot.v_target if auto_mode else max(0.0, (cmd_thr - 128 - pilot.throttle_deadzone) * pilot.mps_per_unit),
-                    cmd_thr,
-                )
+                v_cmd = car.v_cmd if auto_mode else (cmd_thr - 128 - car.deadzone) * car.mps_per_unit
+                wheel_pct, speed_pct = commands_to_percent(car.wheel if auto_mode else cmd_steer, max(0.0, v_cmd), cmd_thr)
                 csv_rows.append([round(now - t_run_start, 4), rec_frames, round(wheel_pct, 2), round(speed_pct, 2)])
                 rec_frames += 1
 
-                center = lane_centerline(mask)
+                center = lane_centerline(car.mask)
                 mode_lbl = "AUTO" if auto_mode else "MANUAL"
                 if auto_mode and args.race_seconds > 0.0:
                     rem = max(0.0, args.race_seconds - (now - auto_start_ts))
                     mode_lbl = f"AUTO {rem:4.1f}s"
                 if args.debug:
-                    vis = draw_overlay(frame, mask, boundary, state, tracks, a is not None, fuse.points)
-                    pilot.draw(vis)
+                    vis = draw_overlay(car.frame, car.mask, car.boundary, car.state, car.tracks, car.a is not None, car.fuse.points)
+                    car.pilot.draw(vis)
                     vis = draw_lane_and_controls(vis, center, wheel_pct, speed_pct, extra_text=mode_lbl, position="center")
                 else:
-                    vis = draw_lane_and_controls(frame, center, wheel_pct, speed_pct, extra_text=mode_lbl)
+                    vis = draw_lane_and_controls(car.frame, center, wheel_pct, speed_pct, extra_text=mode_lbl)
 
                 if overlay_writer:
                     overlay_writer.write(vis)
@@ -279,10 +328,9 @@ def main() -> None:
                 auto_mode = False
                 manual_steer, manual_thr = 128, 128
 
-            # Enforce 20 Hz UDP heartbeat regardless of frame rate.
+            # Enforce the 25 Hz UDP heartbeat regardless of frame rate.
             if now - last_send >= HEARTBEAT_INTERVAL_S:
-                out_steer = steer_to_car(cmd_steer, steer_span, steer_dz, steer_map, left_lock, right_lock) if auto_mode else cmd_steer
-                send_drive(sock, args.ip, args.port, out_steer, cmd_thr)
+                send_drive(sock, args.ip, args.port, cmd_steer, cmd_thr)
                 last_send = now
 
             key = cv2.waitKey(1) & 0xFF
@@ -291,6 +339,8 @@ def main() -> None:
             elif key == ord("m"):
                 auto_mode = not auto_mode
                 if auto_mode:
+                    car.engage()
+                    auto_steer, auto_thr = 128, 128              # neutral until the next image is analysed
                     auto_start_ts = time.perf_counter()
                     print("-> AUTO mode ENGAGED")
                 else:

@@ -29,7 +29,7 @@ import cv2
 import numpy as np
 
 # ------------------------------ CALIBRATION ---------------------------------
-# Measured on the real WiFi FPV RC car (autonome/real_car_calib.json):
+# Measured on the real WiFi FPV RC car (real_car_calib.json):
 #   chassis 7.0 x 3.0 cm, wheelbase 4.0 cm, roof lens at 3.3 cm height (2.0 cm behind front bumper),
 #   checkerboard K/D -> fx=448.9 px (pinhole HFOV 93.84 deg), ground horizon 0.50 H,
 #   max steering 21.8 deg (left) / 27.3 deg (right) -> mean 24.55 deg.

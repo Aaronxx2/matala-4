@@ -30,7 +30,7 @@ from autopilot import (
     steer_to_car,
 )
 from calibrate_car import build_packet, calibrate_camera_from_points, load_calib, save_calib
-from drive_auto import compute_watchdog_command
+from drive_auto import CORNER_BOOST, THR_LIMIT, THR_REVERSE, CarDriver, compute_watchdog_command
 from perception import (
     CX,
     CY,
@@ -403,6 +403,41 @@ class TestRealRecordingsUnit(unittest.TestCase):
             speeds.append(pilot._obs_v)
         self.assertLess(speeds[0], 0.20)
         self.assertAlmostEqual(speeds[1], 0.25, delta=0.02)
+
+
+class TestCarDriverUnit(unittest.TestCase):
+    """The program that drives the real car (drive_auto.py), without the car."""
+
+    def test_measured_calibration_is_the_default(self):
+        car = CarDriver()
+        self.assertEqual(car.locks, (10.5, 27.3))
+        self.assertAlmostEqual(car.pilot.latency_s, 0.175)
+        self.assertFalse(car.pilot.flow_speed)
+        self.assertEqual([car.to_car(w, 128, 0.0) for w in (64, 192)], [(54, 128), (202, 128)])
+
+    def test_throttle_stays_within_the_limits(self):
+        for limit in (26, 30, 200):
+            car = CarDriver(max_throttle=limit)
+            top = 128 + min(limit + CORNER_BOOST, THR_LIMIT)
+            for wheel in range(64, 193, 8):
+                forward = [car.to_car(wheel, 150, v)[1] for v in (0.0, 0.18, 0.3, 0.55, 1.2)]
+                self.assertEqual(forward, sorted(forward))
+                self.assertTrue(128 < forward[0] and forward[-1] <= top)
+                self.assertTrue(128 - THR_REVERSE - 3 <= car.to_car(wheel, 100, 0.0)[1] <= 128 - THR_REVERSE)
+                self.assertEqual(car.to_car(wheel, 128, 0.5)[1], 128)
+
+    def test_never_forward_with_the_nose_against_a_wall(self):
+        car = CarDriver()
+        img = np.random.default_rng(0).integers(90, 110, (H, W, 3), np.uint8)
+        thr = []
+        for _ in range(40):
+            car.see(img, 0.04)
+            car.mask, car.boundary = np.zeros((H, W), np.uint8), np.full(W, H - 1, car.boundary.dtype)      # no floor in view
+            thr.append(car.drive()[1])
+        self.assertLessEqual(max(thr), 128)
+        self.assertLess(min(thr), 128)                                                    # ... and it backs out
+        car.engage()
+        self.assertEqual((car.low_floor, car.pilot.recoveries, car.v_cmd), (0, 0, 0.0))
 
 
 class TestPhysicsBridgeUnit(unittest.TestCase):
