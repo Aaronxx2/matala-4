@@ -1,7 +1,7 @@
 """Phone app: a web page to run the race, or to drive the car yourself. Nothing to install on the phone.
 
     python web_app.py                  # the real car (computer connected to the car's Wi-Fi)
-    python web_app.py --sim track      # the simulator, no car needed
+    python web_app.py --sim tapis      # the class mat in the simulator, no car needed
 
 The computer opens the page and shows a QR code: scan it with a phone on the same network.
 Race:  the computer does all the driving. The phone only starts, stops and watches: no human in the loop.
@@ -32,15 +32,14 @@ import cv2
 from autopilot import Autopilot, commands_to_percent
 from calibrate_car import send_drive, stop_car
 from drive_auto import (
-    DEFAULT_CALIB,
     DEFAULT_CAR_IP,
     DEFAULT_CONTROL_PORT,
     DEFAULT_RTSP_URL,
     HEARTBEAT_INTERVAL_S,
-    THR_MAX,
     WATCHDOG_TIMEOUT_S,
-    CarDriver,
     LatestFrameGrabber,
+    add_driver_args,
+    make_driver,
 )
 from perception import (
     H,
@@ -137,9 +136,9 @@ class Race:
         elif time.perf_counter() - self.phone_seen > PHONE_TIMEOUT_S:
             self.stop("Phone disconnected, so the car stopped")
 
-    def show(self, raw, frame, mask, wheel: float, speed: float) -> None:
-        """Publish one analysed image, and record it during a race."""
-        vis = draw_lane_and_controls(frame, lane_centerline(mask), wheel, speed)
+    def show(self, raw, frame, center, wheel: float, speed: float) -> None:
+        """Publish one analysed image with the middle of the lane, and record it during a race."""
+        vis = draw_lane_and_controls(frame, center, wheel, speed)
         self.wheel, self.speed = wheel, speed
         if self.running:
             if self.record:
@@ -183,7 +182,7 @@ def drive_car(race: Race, args) -> None:
             time.sleep(1.0)
             continue
         sock = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
-        car = CarDriver(args.calib, max_throttle=args.max_throttle)
+        car = make_driver(args)
         cmd, engaged = STOP, 0
         last_seq, prev_ts, last_send, t_start = -1, None, 0.0, 0.0
         opened = time.perf_counter()
@@ -214,7 +213,7 @@ def drive_car(race: Race, args) -> None:
                         cmd, wheel_byte, v = STOP, 128, 0.0
                     wheel, speed = commands_to_percent(wheel_byte, max(0.0, v), cmd[1])
                     last_send = 0.0                          # send it at once
-                    race.show(raw, car.frame, car.mask, wheel, speed)
+                    race.show(raw, car.frame, car.centerline(), wheel, speed)
                 if age > WATCHDOG_TIMEOUT_S:
                     race.stop("Video lost, so the car stopped")
                 if age > WATCHDOG_TIMEOUT_S or not (race.running or race.by_hand()):
@@ -243,7 +242,7 @@ def drive_sim(race: Race, args) -> None:
 
     while not race.quit:
         with CarSim(args.sim, seed=race.number, real_car=args.sim == "tapis") as sim:
-            car = CarDriver(max_throttle=args.max_throttle) if sim.car else None
+            car = make_driver(args) if sim.car else None
             undistort = CameraUndistorter(sim.fisheye)
             floor, motion, filt, fuse = FloorDetector(), MotionEstimator(), StateFilter(FPS), ObstacleFusion()
             pilot = Autopilot(FPS, latency_ms=sim.latency_ms)
@@ -257,7 +256,7 @@ def drive_sim(race: Race, args) -> None:
                 raw = sim.step(*cmd)
                 if car:
                     car.see(raw, sim.dt)
-                    frame, mask = car.frame, car.mask
+                    frame = car.frame
                 else:
                     frame = undistort(raw)
                     mask, boundary = floor(frame)
@@ -284,7 +283,7 @@ def drive_sim(race: Race, args) -> None:
                         cmd = car.to_car(cmd[0], round(128 + 60 * hand[1]), HAND_SPEED_MPS)
                 else:
                     cmd = STOP
-                race.show(raw, frame, mask, wheel, speed)
+                race.show(raw, frame, car.centerline() if car else lane_centerline(mask), wheel, speed)
                 if frames and not race.running:              # race over: back to the start line for the next one
                     break
                 if not race.ready:
@@ -403,8 +402,7 @@ class Server(ThreadingHTTPServer):
 def main() -> None:
     ap = argparse.ArgumentParser(description="Phone app for the autonomous RC car race")
     ap.add_argument("--sim", metavar="WORLD", help="use the simulator: track, suzuka, monaco, tapis, lab or desk")
-    ap.add_argument("--max-throttle", type=int, default=THR_MAX, help="forward throttle limit of the real car, 22 to 48")
-    ap.add_argument("--calib", default=str(DEFAULT_CALIB), help="calibration file of the real car")
+    add_driver_args(ap)
     ap.add_argument("--ip", default=DEFAULT_CAR_IP)
     ap.add_argument("--port", type=int, default=DEFAULT_CONTROL_PORT)
     ap.add_argument("--rtsp", default=DEFAULT_RTSP_URL)

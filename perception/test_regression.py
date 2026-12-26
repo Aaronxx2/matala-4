@@ -32,6 +32,8 @@ from autopilot import (
 )
 from calibrate_car import build_packet, calibrate_camera_from_points, load_calib, save_calib
 from drive_auto import CORNER_BOOST, THR_LIMIT, THR_REVERSE, CarDriver, compute_watchdog_command
+from ground_map import CELL_M, GroundMap, RoadReader, wrap
+from lane_pilot import LanePilot
 from perception import (
     CX,
     CY,
@@ -519,6 +521,98 @@ class TestClassMatUnit(unittest.TestCase):
         self.assertAlmostEqual(len(sim.track) * 0.01, 5.35 * MAT_WIDTH_M, delta=0.05)    # length of a lap
 
 
+class TestLanePilotUnit(unittest.TestCase):
+    """The pilot for narrow roads (ground_map.py and lane_pilot.py)."""
+
+    @staticmethod
+    def follow_road(sim, ground, images, seed=0):
+        """Moves the simulated car along the road, 1 cm per image -> true positions, positions found."""
+        rng, line, true, found = np.random.default_rng(seed), sim.track, [], []
+        for k in range(images):
+            (sim.x, sim.y), a, b = line[k], line[k - 4], line[k + 4]
+            sim.theta, sim.speed = math.atan2(b[1] - a[1], b[0] - a[0]) + 0.1 * math.sin(k / 15), 0.25
+            now = np.array([sim.x, sim.y, sim.theta])
+            dist = float(np.hypot(*(now - true[-1])[:2])) * (1 + rng.normal(0, 0.1)) if true else 0.0      # odometry: 10 % off
+            turn = wrap(now[2] - true[-1][2]) if true else 0.0
+            th = ground.pose[2]
+            ground.update(sim._render_stream(), dist * math.cos(th), dist * math.sin(th), turn)
+            true.append(now)
+            found.append(ground.pose.copy())
+        return np.array(true), np.array(found)
+
+    def test_finds_its_position_on_the_ground_it_draws(self):
+        sim = CarSim("tapis", seed=4, init_physics=False)
+        ground = GroundMap(CameraUndistorter(0.0, sim.calib))
+        true, found = self.follow_road(sim, ground, 110)
+        real, read = (float(np.hypot(*(p[-1] - p[10])[:2])) for p in (true, found))
+        self.assertAlmostEqual(read, real, delta=0.05 * real)
+        turned = [math.degrees(wrap(p[-1][2] - p[10][2])) for p in (true, found)]
+        self.assertAlmostEqual(turned[1], turned[0], delta=9.0)                  # on 87 degrees
+
+    def test_finds_how_the_camera_leans(self):
+        sim = CarSim("tapis", seed=2, init_physics=False)
+        sim.camera_lean = tuple(np.radians((-1.5, 1.8)))
+        sim._build_mat_view()
+        ground = GroundMap(CameraUndistorter(0.0, sim.calib))                   # starts with a straight camera
+        self.follow_road(sim, ground, 120)
+        pitch, roll = ground.camera_tilt_deg()
+        self.assertAlmostEqual(pitch, -1.5, delta=0.6)
+        self.assertAlmostEqual(roll, 1.8, delta=0.8)
+
+    def test_a_line_is_a_border_but_road_markings_are_not(self):
+        ground = GroundMap(CameraUndistorter())
+        ground.color[:], ground.weight[:] = (60, 52, 50), 1.0                    # dark road
+        ground.color[40:44, 20:260] = 215                                        # white line along the road
+        ground.color[90:98, 20:260] = (40, 40, 200)                              # red kerb
+        for x in range(20, 250, 16):
+            ground.color[66:69, x:x + 8] = 215                                   # dashes
+        for i in range(8):
+            for j in range(3):
+                if (i + j) % 2:
+                    ground.color[150 + 5 * i:155 + 5 * i, 100 + 5 * j:105 + 5 * j] = 235        # chequered line
+        reader = RoadReader()
+        reader.road = reader.lab(np.array([[(60, 52, 50)]], np.float32))[0, 0]
+        border, known = reader.read(ground)
+        self.assertTrue(known.all())
+        self.assertGreater(border[41:43, 30:250].mean(), 0.95)
+        self.assertGreater(border[92:96, 30:250].mean(), 0.95)
+        self.assertEqual(int(border[56:80].sum()), 0)
+        self.assertLess(border[145:195, 95:120].mean(), 0.05)
+
+    def test_reverse_undoes_forward(self):
+        start = (0.1, -0.2, 0.7)
+        for angle in (-10.5, 4.0, 27.3):
+            there = LanePilot._move(*start, 0.05, angle)
+            back = LanePilot._move(*there, -0.05, angle)
+            np.testing.assert_allclose(back, start, atol=1e-9)
+        x, y, th = LanePilot._move(0.0, 0.0, 0.0, 0.0775 * math.pi / 2, 27.3)   # measured circle: 7.75 cm at full right lock
+        self.assertAlmostEqual(math.degrees(th), -90.0, delta=2.0)
+
+    def test_drives_on_the_mat_and_stops_when_it_sees_no_road(self):
+        for seed in (5, 8):                                                      # the end of the chequered line is in view
+            sim = CarSim("tapis", seed=seed, init_physics=False, real_car=True)
+            car = LanePilot()
+            (sim.x, sim.y), b = sim.track[0], sim.track[5]
+            sim.theta = math.atan2(b[1] - sim.y, b[0] - sim.x)
+            for _ in range(4):
+                car.see(sim._render_stream(), 0.04)
+                throttle = car.drive()[1]
+                self.assertGreater(throttle, 128 + car.deadzone)
+                self.assertLessEqual(throttle, 128 + 34)
+            self.assertGreater(len(car.centerline()), 5)
+        car.engage()
+        for _ in range(4):
+            car.see(np.full((H, W, 3), 90, np.uint8), 0.04)
+            command = car.drive()
+        car.reader.road = None
+        self.assertEqual(car.drive()[1], 128)
+
+    def test_by_hand(self):
+        car = LanePilot()
+        self.assertEqual([car.to_car(w, 128, 0.0) for w in (64, 192)], [(54, 128), (202, 128)])
+        self.assertTrue(car.to_car(128, 188, 0.25)[1] > 128 > car.to_car(128, 68, 0.25)[1])
+
+
 class TestPhysicsBridgeUnit(unittest.TestCase):
     def test_context_manager_and_geometric_classification(self):
         with CarSim("lab", latency_ms=0.0, fisheye=0.0, stream_degrade=0.0, visual_realism=0.0, actuator_realism=0.0) as sim:
@@ -696,6 +790,17 @@ class TestSimulatorIntegration(unittest.TestCase):
                     self.assertEqual(sim.yaw_rate > 0, steer < 128)               # left is left
                 else:
                     self.assertAlmostEqual(sim.speed, speed, delta=0.05)
+
+    def test_full_lap_of_the_class_mat_in_less_than_a_minute(self):
+        with CarSim("tapis", seed=84, real_car=True) as sim:
+            car, command, out, images = LanePilot(), (128, 128), 0, 0
+            while sim.truth["laps"] < 1.0 and images < 60 * 25:
+                car.see(sim.step(*command), sim.dt)
+                command = car.drive()
+                out += not sim.truth["on_track"]
+                images += 1
+        self.assertGreaterEqual(sim.truth["laps"], 1.0)
+        self.assertLessEqual(out, 12)                                            # half a second at most
 
     def test_desk_mat_like_the_recordings(self):
         with CarSim("desk", seed=1) as sim:

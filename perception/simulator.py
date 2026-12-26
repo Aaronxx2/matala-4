@@ -219,9 +219,12 @@ class MeasuredCar:
         self.battery, self.trim_deg = float(rng.uniform(0.85, 1.15)), float(rng.uniform(-1.0, 1.0))
         self.left_scale, self.right_scale = float(rng.uniform(0.85, 1.2)), float(rng.uniform(0.85, 1.1))
         self.acc_rate, self.brake_tau = float(cfg["motor_acc_rate"]), float(cfg["motor_brake_tau_s"])
+        # the camera leans a little: -1.3 degrees of pitch on one surface, -4 on another
+        self.camera_lean = tuple(float(v) for v in np.radians((cfg["pitch_deg"] + rng.uniform(-1.5, 1.5), cfg["roll_deg"] + rng.uniform(-2.0, 2.0))))
         self.speed = 0.0                                          # what the real car would do now (m/s)
         self.last = (128, 128)
-        self.queue = deque([self.last] * 2)                       # command delay: 2 images
+        # commands act 80 ms later: 40 ms to reach the wheels (170 ms with the video, 175 measured) and 40 ms of computing
+        self.queue = deque([self.last] * 2)
 
     def __call__(self, steer_byte: int, throttle_byte: int, engine_speed: float, dt: float) -> tuple[float, float]:
         if self.rng.random() > 0.04:                              # otherwise a lost packet: the previous one stays
@@ -272,6 +275,7 @@ class CarSim:
         self.road = None          # road of the class mat, one cell per texture pixel, "tapis" world only
         self.calib = None         # calibration file of the simulated lens, when it is the real one
         self.car = MeasuredCar(seed=seed) if real_car else None
+        self.camera_lean = self.car.camera_lean if real_car else (0.0, 0.0)       # pitch, roll of the camera (rad)
         if real_car:              # the measurements already contain these defects
             actuator_realism, steer_trim_deg, speed_scale = 0.0, 0.0, 1.0
         self.track_w = TRACK_W
@@ -505,8 +509,10 @@ class CarSim:
         ax, ay = self._ray_x, self._ray_y
         f = self._f_render = 0.98 * min(CX / float(np.abs(ax).max()), CY / float(np.abs(ay).max()), F_PX)
         self._dist_maps = cv2.convertMaps(CX + f * ax, CY + f * ay, cv2.CV_16SC2)
+        ay = ay + self.camera_lean[0] + self.camera_lean[1] * ax
         self._floor_top = int(np.argmax((ay > 0.004).any(axis=1)))         # first row that can show the floor
-        depth = CAM_HEIGHT_M / np.maximum(ay[self._floor_top:], 1e-3)
+        self._floor_down = ay[self._floor_top:].astype(np.float32)
+        depth = CAM_HEIGHT_M / np.maximum(self._floor_down, 1e-3)
         want = np.log(np.maximum(self.ppm * depth ** 1.5 / (F_PX * math.sqrt(CAM_HEIGHT_M)), 1.0))
         logs = np.log(MAT_MIPS)
         level = np.interp(want, logs, np.arange(len(logs)))
@@ -817,12 +823,12 @@ class CarSim:
 
     def _render_mat(self) -> np.ndarray:
         """Class mat through the real lens: each pixel looks up the floor point (or the wall) that it sees."""
-        pitch, f, top = self._chassis_pitch_rad(), self._f_render, self._floor_top
+        pitch, f, top = self._chassis_pitch_rad(), self._f_render, self._floor_top      # (the walls ignore the roll)
         img = np.full((H, W, 3), (205, 200, 195), np.uint8)
         for _, p1, p2, col in sorted(((self._cam((a + b) / 2)[1], a, b, col) for a, b, col in self.panels), key=lambda it: -it[0]):
-            self._quad(img, p1, p2, WALL_H, col, f_cur=f, cy_cur=CY + f * pitch)
+            self._quad(img, p1, p2, WALL_H, col, f_cur=f, cy_cur=CY + f * (pitch - self.camera_lean[0]))
         img = cv2.remap(img, *self._dist_maps, cv2.INTER_LINEAR, borderMode=cv2.BORDER_REPLICATE)
-        down = self._ray_y[top:] + pitch
+        down = self._floor_down - np.float32(pitch)                           # nose up: looks less down
         ahead = CAM_HEIGHT_M / np.maximum(down, 1e-3)
         right = self._ray_x[top:] * ahead
         (cam_x, cam_y), c, s = map(float, self._cam_world_xy()), math.cos(self.theta), math.sin(self.theta)

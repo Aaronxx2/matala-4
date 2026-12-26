@@ -1,9 +1,13 @@
 """Autonomous real-car runner for the WiFi FPV RC car (Ex4 Guideline 4 & To Do 9).
 
 Connects to the car's RTSP video stream in a dedicated background thread (draining
-buffered frames so the control loop always acts on the newest image), runs the
-perception + Smith-predictor autopilot loop, and sends 16-byte UDP packets at 25 Hz.
+buffered frames so the control loop always acts on the newest image), runs the pilot
+and sends 16-byte UDP packets at 25 Hz.
 The measured values of the car (camera, delay, motor, steering) are in `real_car_calib.json`.
+
+Two pilots, same use:
+  - `LanePilot` (lane_pilot.py), the default: narrow roads with painted borders, like the class mat.
+  - `CarDriver` (below), with --wide: wide tracks and plain floors with walls and obstacles around.
 
 Safety features:
   - Starts in safe STANDBY (manual) mode.
@@ -15,6 +19,7 @@ Safety features:
 Usage:
     python drive_auto.py                                                       # then M = drive, SPACE = stop
     python drive_auto.py --race-seconds 60 --record-prefix outputs/race        # timed and recorded race
+    python drive_auto.py --wide                                                # wide track, or a room
 """
 from __future__ import annotations
 
@@ -43,6 +48,7 @@ from autopilot import (
     steer_to_car,
 )
 from calibrate_car import send_drive, stop_car
+from lane_pilot import LanePilot
 from perception import (
     H,
     MAX_STEER_DEG,
@@ -204,6 +210,10 @@ class CarDriver:
         p.note_applied(self.v_cmd)                               # the throttle was remapped: tell the pilot
         return steer, thr
 
+    def centerline(self) -> np.ndarray:
+        """Middle of the lane ahead, as (u, v) points of `frame`."""
+        return lane_centerline(self.mask)
+
     def to_car(self, wheel: int, thr: int, v_target: float) -> tuple[int, int]:
         """Pilot command -> bytes for the servo and the motor of the real car."""
         sn = float(np.clip((wheel - 128) / 64.0, -1.0, 1.0))
@@ -218,25 +228,36 @@ class CarDriver:
         return steer_to_car(wheel, *self.steer_args), int(thr)
 
 
+def make_driver(args: argparse.Namespace) -> LanePilot | CarDriver:
+    if args.wide:
+        return CarDriver(args.calib, max_throttle=args.max_throttle, no_reverse=getattr(args, "no_reverse", False))
+    return LanePilot(args.calib)
+
+
+def add_driver_args(ap: argparse.ArgumentParser) -> None:
+    ap.add_argument("--calib", default=str(DEFAULT_CALIB), help="JSON calibration file (default: the measured values of our car)")
+    ap.add_argument("--wide", action="store_true", help="pilot for wide tracks and rooms, instead of narrow roads with borders")
+    ap.add_argument("--max-throttle", type=int, default=THR_MAX,
+                    help=f"with --wide: forward throttle limit in a straight line, {THR_SLOW} (slow) to {THR_LIMIT} (default {THR_MAX})")
+
+
 def main() -> None:
     ap = argparse.ArgumentParser(description="Real-time autonomous controller for the WiFi FPV RC car")
     ap.add_argument("--ip", default=DEFAULT_CAR_IP, help="car IP address")
     ap.add_argument("--port", type=int, default=DEFAULT_CONTROL_PORT, help="car UDP control port")
     ap.add_argument("--rtsp", default=DEFAULT_RTSP_URL, help="car RTSP video stream URL")
-    ap.add_argument("--calib", default=str(DEFAULT_CALIB), help="JSON calibration file (default: the measured values of our car)")
-    ap.add_argument("--max-throttle", type=int, default=THR_MAX,
-                    help=f"forward throttle limit in a straight line, {THR_SLOW} (slow) to {THR_LIMIT} (default {THR_MAX})")
-    ap.add_argument("--no-reverse", action="store_true", help="disable reverse recovery manoeuvres")
+    add_driver_args(ap)
+    ap.add_argument("--no-reverse", action="store_true", help="with --wide: disable reverse recovery manoeuvres")
     ap.add_argument("--race-seconds", type=float, default=0.0, help="auto-stop after N seconds in AUTO (e.g. 60)")
     ap.add_argument("--record-prefix", help="save timestamped _raw.mp4, _overlay.mp4 and _commands.csv")
-    ap.add_argument("--debug", action="store_true", help="show full perception mask + tentacles on overlay")
+    ap.add_argument("--debug", action="store_true", help="show what the pilot sees and plans on the overlay")
     args = ap.parse_args()
 
     grabber = LatestFrameGrabber(args.rtsp)
     fps = grabber.fps if 5.0 <= grabber.fps <= 60.0 else 25.0
     sock = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
 
-    car = CarDriver(args.calib, max_throttle=args.max_throttle, no_reverse=args.no_reverse)
+    car = make_driver(args)
 
     stamp = datetime.now().strftime("%Y-%m-%d_%H-%M-%S")
     raw_path = overlay_path = csv_path = None
@@ -303,17 +324,20 @@ def main() -> None:
                 csv_rows.append([round(now - t_run_start, 4), rec_frames, round(wheel_pct, 2), round(speed_pct, 2)])
                 rec_frames += 1
 
-                center = lane_centerline(car.mask)
+                center = car.centerline()
                 mode_lbl = "AUTO" if auto_mode else "MANUAL"
                 if auto_mode and args.race_seconds > 0.0:
                     rem = max(0.0, args.race_seconds - (now - auto_start_ts))
                     mode_lbl = f"AUTO {rem:4.1f}s"
-                if args.debug:
+                if args.debug and args.wide:
                     vis = draw_overlay(car.frame, car.mask, car.boundary, car.state, car.tracks, car.a is not None, car.fuse.points)
                     car.pilot.draw(vis)
                     vis = draw_lane_and_controls(vis, center, wheel_pct, speed_pct, extra_text=mode_lbl, position="center")
                 else:
                     vis = draw_lane_and_controls(car.frame, center, wheel_pct, speed_pct, extra_text=mode_lbl)
+                    if args.debug:
+                        plan = car.picture()
+                        vis[-plan.shape[0]:, :plan.shape[1]] = plan
 
                 if overlay_writer:
                     overlay_writer.write(vis)
