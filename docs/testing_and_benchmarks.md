@@ -23,7 +23,7 @@ We enforce a 4-tier verification pyramid (`perception/test_regression.py` + vali
 
 | Tier | Tool / Command | What It Verifies |
 |---|---|---|
-| **1. Fast Unit Tests (~3.5 s)** | `python test_regression.py` (22 tests) | Exact fisheye undistort inverse, JSON calibration roundtrip, RTSP duplicate-frame detection & `span` scaling, vectorized vs scalar arc parity, Smith predictor rollout signs, actuator deadzone/trim/backlash, causal latency jitter monotonicity, 3D overhang obstacle classification, yellow lane centerline & `Wheel %`/`Speed %` mapping, RTSP watchdog safety, output timestamping. |
+| **1. Fast Unit Tests (~3.5 s)** | `python test_regression.py` (25 tests) | Exact fisheye undistort inverse, JSON calibration roundtrip, RTSP duplicate-frame detection & `span` scaling, vectorized vs scalar arc parity, Smith predictor rollout signs, actuator deadzone/trim/backlash, causal latency jitter monotonicity, 3D overhang obstacle classification, yellow lane centerline & `Wheel %`/`Speed %` mapping, RTSP watchdog safety, throttle and reverse limits on the real car, output timestamping. |
 | **2. Perception Ground-Truth Validation** | `python validate_sim.py --world lab` | Compares estimated speed, yaw rate, steering angle, and floor coverage against 3D physics ground truth (`RMSE`, correlation, regression slope) in both `--clean` and real-camera degraded modes. |
 | **3. Closed-Loop Simulation Benchmarks (Integration)** | `python test_regression.py --integration` & `autopilot.py` | Full autonomous laps on `track`, `monaco`, `suzuka`, and `lab --camo` under: (a) clean ideal camera, (b) real-camera impairments, (c) fully hardened sim (jitter + actuator defects + glare/seams/overhangs), and (d) **non-oracle miscalibration** (wrong fisheye & latency). |
 | **4. Real FPV Video Throughput & Overlay Check** | `python video_control_overlay.py <real_video>` | Verifies real-time CPU latency (`< 40 ms/frame`), yellow centerline stability, `Wheel %` / `Speed %` sanity, and exact CSV (`time,frame,wheel,speed`) schema on real hardware footage. |
@@ -60,8 +60,8 @@ We enforce a 4-tier verification pyramid (`perception/test_regression.py` + vali
 - **Compute speed:** `20.3 ms/frame` average (`p95 = 23.5 ms/frame`) -> **`49.3 FPS` on CPU** (~2x real-time headroom at 25 FPS).
 - **Commands produced:** `Wheel` mean `58.6%` (`10.9%..89.8%`), `Speed` mean `39.4%` (`0.0%..100.0%`), no reverse.
 - **Recorded artifacts (timestamped):**
-  - Overlay video: `perception/outputs/real_fpv_overlay_2026-12-02_11-36-38.mp4`
-  - Exact CSV (`time,frame,wheel,speed`): `perception/outputs/real_fpv_commands_2026-12-02_11-36-38.csv`
+  - Overlay video: `demo/starter_video_overlay.mp4`
+  - Exact CSV (`time,frame,wheel,speed`): `demo/starter_video_commands.csv`
 
 ### 3.4 Before / After the Comparison with the Real Recordings (`bench_autopilot.py`)
 Replaying the recordings of the real car showed faults that the simulator did not reproduce, so the simulator was corrected first
@@ -85,7 +85,7 @@ Reading notes:
 - `desk`: the old pilot was faster because it drove off the mat. The new one stays on it, but manoeuvres a lot (31 % of the time in reverse).
 - `tapis`: the corners are tighter than the turning circle of the car, so this world is **not solved**.
 - Contacts left (`lab`, `lab-camo`): obstacles or walls of the same colour as the floor, which the camera cannot tell apart.
-- The size of the `desk` mat (90 x 40 cm) is assumed, not measured. On the physical car, only one short run so far (8 s at reduced throttle, `--cap 26`, 2026-12-23): it stopped at the mat edges and in front of a box, and turned back each time.
+- The size of the `desk` mat (90 x 40 cm) is assumed, not measured. A first short run on the physical car (8 s at reduced throttle, 2026-12-23) stopped at the mat edges and in front of a box, and turned back each time; see 3.6 for the final version.
 
 ---
 
@@ -101,7 +101,7 @@ The car drove by itself in front of a target of known size shown on the laptop s
 | Full left lock | 21.8 deg | **10.5 deg** (also found in the older drives) |
 | Speed read from the picture at a true 0.2-0.3 m/s | trusted | **0.01-0.03 m/s: useless** |
 
-These values are in a separate calibration file. With it, the pilot inverts the measured steering curve, ignores the speed read from the picture (`flow_speed_ok: false`) and detects a stuck car by comparing images 0.6 s apart (`StillDetector`). Error of the pilot's own speed against the true one: `0.111 -> 0.054 m/s` (smooth floor), `0.122 -> 0.059` (tiles, not used to fit the speed). **Without that file the pilot sends exactly the same commands as before** (checked over 3 x 500 images).
+These values are in `perception/real_car_calib.json`, which `drive_auto.py` loads by default. With them, the pilot inverts the measured steering curve, ignores the speed read from the picture (`flow_speed_ok: false`) and detects a stuck car by comparing images 0.6 s apart (`StillDetector`). Error of the pilot's own speed against the true one: `0.111 -> 0.054 m/s` (smooth floor), `0.122 -> 0.059` (tiles, not used to fit the speed).
 
 Closed loop, simulated car with the measured defects and a random battery / trim / steering error, 44 unseen runs of 24 s each:
 
@@ -110,10 +110,34 @@ Closed loop, simulated car with the measured defects and a random battery / trim
 | Previous calibration | 0.337 m/s | 1.4 % | 6 / 44 | 17 |
 | Measured calibration | 0.345 m/s | **0.0 %** | **1 / 44** | **1** |
 
-Limits: this simulated car is built from the same measurements, which favours the new file; on the small `desk` mat the new pilot is slower (0.14 -> 0.12 m/s); it has not driven the physical car yet.
+Limits: this simulated car is built from the same measurements, which favours the new file; on the small `desk` mat the new pilot is slower (0.14 -> 0.12 m/s).
+
+A race of 60 s on `track` (12.3 m per lap) with this simulated car and the default throttle limit (`--max-throttle 30`), 3 unseen seeds: **2.3 to 2.5 laps**, 0 collisions, 0 % off-track.
+
+`track` is easy (1 m bends to the left, 55 cm lane), so the same simulated car also drove smaller ovals: bend radius 25 / 35 / 50 cm, lane 25 / 40 cm, 25 s per run.
+
+| Direction | Steering of the simulated car | Runs | Collisions | Runs that left the lane |
+| :--- | :--- | :---: | :---: | :---: |
+| Right (clockwise) | as measured | 18 | 0 | 1 (3.4 % of the time) |
+| Right (clockwise) | reduced to 55 % right / 80 % left, as seen on the mat (3.6) | 18 | 0 | 1 (2.6 % of the time) |
+| Left, radius 35 / 50 cm only | 80 % left | 12 | 0 | 0 |
+
+### 3.6 Final Version on the Physical Car (2026-12-26)
+`drive_auto.py --max-throttle 26 --race-seconds 15`, 5 runs of 15 s on a mouse mat on a cluttered desk (laptop, cables, keyboard), 24 images/s with full recording:
+
+- **Edges:** the pilot stopped and turned back at the edges in front of it; the nearest one seen straight ahead was 6.7 cm from the lens (the bumper is at 2 cm). The camera does not show what is behind the car when it reverses.
+- **Movement:** it moved nearly all the time forward was requested (still for 2-12 % of it).
+- **Steering:** at full left lock the car turned at 44 deg/s. The measured calibration predicts 56, the previous one 108. On the right it turned at about half the predicted rate, but in a single manoeuvre; reversing gave about half as well (11 manoeuvres). The mat may simply slow the car down: the calibration was measured on a smooth floor.
+- **Black objects beyond the mat** (clothes) were sometimes taken for floor, because they have the same colour as the mat.
+- **Little room:** the mat is about as small as the turning circle to the left (radius 22 cm), so the car spent half of the time stopping and reversing (36 reverses in 75 s).
+
+A longer run on the same mat, `--race-seconds 60` with the default throttle limit (30): 60 s of uninterrupted autonomous driving, forward 41 % of the time, longest gap between two images 0.32 s, stopped by the timer.
+
+Not tested yet: laps of a painted circuit with the physical car (no circuit was available). The recordings of these runs were made in a private room and are not published.
+
 
 ## 4. Conclusion (To Do #11)
 The framework meets all software, simulation, and real-time requirements of **Ex4 — The Amazing Race**:
 - **Pass criteria exceeded in simulation:** Completes **4.18 clean laps in 60 seconds** on the hardened `track` simulator (`0` collisions, `0` off-track, `0` reverses) and completes full technical circuits like **Monaco** (`63.6 m` lap) without leaving the lane.
 - **Real-time on real footage:** Runs at **~50 FPS on CPU** (`~20 ms/frame`) on the real FPV car video, producing the yellow lane centerline, `Wheel %` / `Speed %` HUD, and full timestamped `time,frame,wheel,speed` logs.
-- **Ready for live TA deployment:** Once a physical car is assigned, running `calibrate_car.py` (camera + latency + drive) followed by `drive_auto.py --calib calib.json --race-seconds 60 --record-prefix outputs/race` transitions directly to autonomous live racing with full safety interlocks (manual standby, instant emergency stop, RTSP watchdog) and complete race recording.
+- **Ready for live TA deployment:** Our car is measured (3.5) and has driven by itself on a mat (3.6). `drive_auto.py --race-seconds 60 --record-prefix outputs/race` starts a live race with full safety interlocks (manual standby, instant emergency stop, RTSP watchdog) and complete race recording.

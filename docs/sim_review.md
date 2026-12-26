@@ -25,7 +25,7 @@ To develop and validate an autonomous controller for our mini WiFi FPV RC car (`
 ## 3. Justification of Selected Architecture
 We built a **hybrid simulator** (`perception/simulator.py` + `perception/fps_physics_bridge.py`) combining:
 - **3D rigid-body vehicle dynamics** via the Rust `fps-physics` engine (Rapier3D at 120 Hz), using **Froude scaling** (`length x 67.5`, `time x sqrt(67.5) ≈ 8.216`, `velocity x 8.216`, preserving `1G` gravity, tire grip, load transfer, and collisions).
-- **Calibrated FPV camera & network pipeline** matched directly to our real car (`autonome/real_car_calib.json` & `repo/my-car-control/video/20260629103348.mp4`):
+- **Calibrated FPV camera & network pipeline** matched directly to our real car (`perception/real_car_calib.json` & `repo/my-car-control/video/20260629103348.mp4`):
   - `25 FPS`, `93.84°` pinhole HFOV (`fx=448.9 px`), lens height `3.3 cm` (`2.0 cm` behind front bumper), ground horizon `0.50 H`.
   - Barrel fisheye distortion (`fisheye=0.50`), chassis suspension pitch coupling, directional motion blur, sensor softness, auto-exposure drift, radial vignetting, JPEG Q=33 macroblocking, and RTSP frame drops.
   - Causal variable RTSP latency (`130 +/- 25 ms` bounded random walk + stalls, measured with FFmpeg `N_THREADS=1`).

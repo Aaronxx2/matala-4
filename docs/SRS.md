@@ -28,7 +28,7 @@ This document specifies the requirements for an end-to-end, camera-only autonomo
 [Autopilot Controller]       Smith-predictor pose rollout over RTSP latency window
                              + Vectorized Tentacles (or F1TENTH Disparity Extender)
                              + Lateral-acceleration & time-to-edge speed profile
-       │  Wheel (0..100%) & Speed (0..100%)  ->  16-byte UDP packet (20 Hz heartbeat)
+       │  Wheel (0..100%) & Speed (0..100%)  ->  16-byte UDP packet (>= 20 Hz heartbeat)
        ▼
 [Recorder & Telemetry]       Timestamped raw .mp4 + overlay .mp4 + CSV (time,frame,wheel,speed)
 ```
@@ -45,7 +45,7 @@ This document specifies the requirements for an end-to-end, camera-only autonomo
 | **FR-4** | **Autonomous Closed-Loop Driving (Req 1 & 2b):** Drive autonomously on arbitrary tracks (`track`, `suzuka`, `monaco`) and obstacle rooms (`lab`) without human intervention, staying inside lane boundaries. | `autopilot.py` 60 s race (`>= 1` full lap, `0` off-track, `0` collisions). |
 | **FR-5** | **Realistic FPV Simulation (To Do 4):** Provide a physics-backed 3D simulator replicating real FPV car impairments: fisheye barrel distortion, RTSP latency with causal jitter, frame drops, motion blur/JPEG degradation, actuator trim/backlash/deadzone/battery drag, UDP drops, floor glare/seams/shadows, and 3D overhangs. | `simulator.py` + `fps_physics_bridge.py` + `test_regression.py`. |
 | **FR-6** | **Full Race Recording (To Do 9):** Record original raw video (`.mp4`), overlay video (`.mp4`), and exact per-frame CSV (`time,frame,wheel,speed`) at the original video frame rate, automatically timestamped (`_YYYY-MM-DD_HH-MM-SS`). | Verify all 3 output files and CSV schema/row count on every run. |
-| **FR-7** | **Real-Car Calibration & Autonomous Runner (Guideline 4):** Provide a calibration tool (`calibrate_car.py`: OpenCV checkerboard, RTSP flash latency, guided UDP deadzone/trim/speed) and a real-car controller (`drive_auto.py`) with 20 Hz UDP heartbeat. | Unit tests (`TestCalibrationToolUnit`, watchdog tests) + dry-run CLI check. |
+| **FR-7** | **Real-Car Calibration & Autonomous Runner (Guideline 4):** Provide a calibration tool (`calibrate_car.py`: OpenCV checkerboard, RTSP flash latency, guided UDP deadzone/trim/speed) and a real-car controller (`drive_auto.py`) with a UDP heartbeat of at least 20 Hz, using the measured values of the car (`real_car_calib.json`). | Unit tests (`TestCalibrationToolUnit`, `TestCarDriverUnit`, watchdog tests) + runs on the physical car. |
 
 ---
 
@@ -63,11 +63,11 @@ This document specifies the requirements for an end-to-end, camera-only autonomo
 
 ## 5. External Interfaces
 - **Video Input:** Any OpenCV-readable `.mp4` file or live `rtsp://<car_ip>/live/ch00_1` stream (resized internally to `960x540`).
-- **UDP Control Output:** Fixed 16-byte packet (`ca 47 d5 00 00 00 00 00 66 <steer> <throttle> 80 00 00 <xor_cs> 99`) sent to `<car_ip>:23458` at 20 Hz.
-  - `steer`: `0x40` (`0%`, full left) .. `0x80` (`50%`, straight) .. `0xC0` (`100%`, full right) nominal span (`+/-64`; physical car accepts up to `+/-74`, `L=21.8° / R=27.3°`).
-  - `throttle`: `0x80` (`0%`, stop), `> 0x80` forward (measured deadzone `15` bytes, gain `0.020 m/s` per unit above deadzone).
+- **UDP Control Output:** Fixed 16-byte packet (`ca 47 d5 00 00 00 00 00 66 <steer> <throttle> 80 00 00 <xor_cs> 99`) sent to `<car_ip>:23458` at 20 Hz or more.
+  - `steer`: `0x40` (`0%`, full left) .. `0x80` (`50%`, straight) .. `0xC0` (`100%`, full right) nominal span (`+/-64`; physical car accepts up to `+/-74`, measured `L=10.5° / R=27.3°`).
+  - `throttle`: `0x80` (`0%`, stop), `> 0x80` forward (simulator: deadzone `15` bytes, gain `0.020 m/s` per unit; physical car, measured: `16.7` bytes, `0.033 m/s`).
   - `xor_cs = packet[9] ^ packet[10] ^ packet[11]`.
-- **Calibration File (`calib.json`):** JSON storing `camera_matrix`, `dist_coeffs`, `fisheye_model`, `latency_ms`, `latency_jitter_ms`, `steer_trim_deg`, `throttle_deadzone`, and `mps_per_throttle_unit`.
+- **Calibration File (`perception/real_car_calib.json`, loaded by default):** JSON storing the measured camera matrix and distortion, video latency and command delay, motor deadzone, gain and rise / stop times, and the steering angle for each byte. `drive_auto.py --calib` also accepts the simpler file written by `calibrate_car.py`.
 - **Race Telemetry CSV:** UTF-8 CSV with header `time,frame,wheel,speed` (`time` in seconds, 0-indexed `frame`, `wheel` in `0..100`, `speed` in `0..100`).
 
 ---
