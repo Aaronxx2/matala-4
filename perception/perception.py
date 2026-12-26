@@ -57,7 +57,7 @@ def load_calib_flat(calib_path: str | Path) -> dict:
     out = dict(raw)
     cam = raw.get("camera")
     if isinstance(cam, dict):
-        for k in ("camera_matrix", "dist_coeffs", "fisheye_model", "fisheye", "width", "height"):
+        for k in ("camera_matrix", "dist_coeffs", "fisheye_model", "fisheye", "width", "height", "pitch_deg", "roll_deg"):
             if k in cam and k not in out:
                 out[k] = cam[k]
     thr = raw.get("throttle")
@@ -114,6 +114,8 @@ class CameraUndistorter:
 
     def __init__(self, fisheye: float = 0.0, calib_path: str | None = None):
         self._maps = None
+        self._lens = None            # (K, D, R) of the calibrated lens
+        self._barrel = None          # (alpha, t_edge) of the one-parameter lens
         if calib_path:
             cfg = load_calib_flat(calib_path)
             if "camera_matrix" in cfg and "dist_coeffs" in cfg:
@@ -122,6 +124,7 @@ class CameraUndistorter:
                 P = np.array([[F_PX, 0.0, CX], [0.0, F_PX, CY], [0.0, 0.0, 1.0]], dtype=np.float64)
                 is_fisheye = bool(cfg.get("fisheye_model", False))
                 R = level_rotation(K, D, is_fisheye)
+                self._lens = (K, D, R, is_fisheye)
                 if is_fisheye:
                     m1, m2 = cv2.fisheye.initUndistortRectifyMap(K, D, R, P, (W, H), cv2.CV_16SC2)
                 else:
@@ -136,6 +139,7 @@ class CameraUndistorter:
         half_hfov = math.radians(HFOV_DEG * 0.5)
         alpha = 1.0 - 0.85 * fisheye
         t_edge = math.tan(alpha * half_hfov)
+        self._barrel = (alpha, t_edge)
         yy, xx = np.mgrid[0:H, 0:W].astype(np.float32)
         x_u = (xx - CX) / F_PX
         y_u = (yy - CY) / F_PX
@@ -147,6 +151,24 @@ class CameraUndistorter:
         map_x = (CX + x_u * scale).astype(np.float32)
         map_y = (CY + y_u * scale).astype(np.float32)
         self._maps = cv2.convertMaps(map_x, map_y, cv2.CV_16SC2)
+
+    def raw_pixels(self, x: np.ndarray, y: np.ndarray) -> tuple[np.ndarray, np.ndarray]:
+        """Where the raw image shows what lies in direction (x right, y down) at depth 1; -1e4 if out of the lens."""
+        x, y = np.asarray(x, float), np.asarray(y, float)
+        if self._lens is not None:
+            K, D, R, is_fisheye = self._lens
+            d = np.stack([x, y, np.ones_like(x)], -1).reshape(-1, 3) @ R            # R turns the lens axes into level ones
+            rays = (d / np.maximum(d[:, 2:], 1e-3)).reshape(-1, 1, 3)
+            project = cv2.fisheye.projectPoints if is_fisheye else cv2.projectPoints
+            uv = project(rays, np.zeros(3), np.zeros(3), K, D)[0].reshape(-1, 2)
+            uv[(d[:, 2] < 0.05) | (np.hypot(rays[:, 0, 0], rays[:, 0, 1]) > 1.35)] = -1e4      # formula not valid further
+            return uv[:, 0].reshape(x.shape), uv[:, 1].reshape(x.shape)
+        if self._barrel is None:
+            return CX + F_PX * x, CY + F_PX * y
+        alpha, t_edge = self._barrel
+        r = np.maximum(np.hypot(x, y), 1e-6)
+        k = np.tan(alpha * np.arctan(r)) * (0.5 * W) / t_edge / r
+        return CX + x * k, CY + y * k
 
     def __call__(self, frame_bgr):
         if self._maps is None:
