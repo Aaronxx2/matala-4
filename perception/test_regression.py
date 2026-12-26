@@ -49,7 +49,7 @@ from perception import (
     lane_centerline,
     timestamped_path,
 )
-from simulator import CarSim, DEFAULT_FISHEYE, DEFAULT_LATENCY_MS
+from simulator import CarSim, DEFAULT_FISHEYE, DEFAULT_LATENCY_MS, MAT_WIDTH_M
 import web_app
 
 RUN_INTEGRATION = os.environ.get("RUN_INTEGRATION", "").lower() in ("1", "true", "yes")
@@ -485,6 +485,40 @@ class TestWebAppUnit(unittest.TestCase):
         self.assertEqual(cv2.QRCodeDetector().detectAndDecode(image)[0], url)
 
 
+class TestClassMatUnit(unittest.TestCase):
+    """The play mat of the course ("tapis" world)."""
+
+    def test_simulated_lens_is_the_one_the_driver_corrects(self):
+        clean = dict(init_physics=False, stream_degrade=0.0, visual_realism=0.0)
+        real, ideal = CarSim("tapis", **clean), CarSim("tapis", fisheye=0.0, **clean)
+        seen = CameraUndistorter(0.0, real.calib)(real._render_mat())
+        a, b = (cv2.GaussianBlur(im, (0, 0), 3)[290:, 60:-60].astype(float) for im in (seen, ideal._render_mat()))
+        self.assertLess(float(np.abs(a - b).mean()), 4.0)
+        shifted = np.roll(b, 12, axis=1)                      # the test does notice a small shift
+        self.assertGreater(float(np.abs(a - shifted).mean()), 2 * float(np.abs(a - b).mean()))
+
+    def test_only_the_road_followed_from_end_to_end_counts_as_a_lap(self):
+        sim = CarSim("tapis", init_physics=False)
+        line = sim.track
+        for k in range(0, len(line) + 1, 5):
+            (sim.x, sim.y), ahead = line[k % len(line)], line[(k + 3) % len(line)]
+            sim.theta = math.atan2(ahead[1] - sim.y, ahead[0] - sim.x)
+            sim._follow_road()
+            self.assertTrue(sim.truth["on_track"], f"centre line at {k} cm")
+        self.assertAlmostEqual(sim.truth["laps"], 1.0, delta=0.01)
+        # over the kerb, on the next stretch of road: no progress, and out of the lane
+        d = np.hypot(*(line - line[0]).T)
+        far = (np.arange(len(line)) > 60) & (np.arange(len(line)) < len(line) - 60)
+        sim.x, sim.y = line[int(np.argmin(np.where(far, d, 9.0)))]
+        sim._follow_road()
+        self.assertAlmostEqual(sim.truth["laps"], 1.0, delta=0.05)
+        self.assertFalse(sim.truth["on_track"])
+
+    def test_mat_size(self):
+        sim = CarSim("tapis", init_physics=False)
+        self.assertAlmostEqual(len(sim.track) * 0.01, 5.35 * MAT_WIDTH_M, delta=0.05)    # length of a lap
+
+
 class TestPhysicsBridgeUnit(unittest.TestCase):
     def test_context_manager_and_geometric_classification(self):
         with CarSim("lab", latency_ms=0.0, fisheye=0.0, stream_degrade=0.0, visual_realism=0.0, actuator_realism=0.0) as sim:
@@ -648,6 +682,20 @@ class TestSimulatorIntegration(unittest.TestCase):
                 steer, thr = pilot.decide(mask, boundary, state, floor.seen, dropped=motion.dropped)
                 coll += int(sim.truth["collided"])
         self.assertEqual(coll, 0)
+
+    def test_measured_car_moves_like_the_real_one(self):
+        """Full lock circles and speed on the class mat, against the measurements of the real car."""
+        blank = np.zeros((H, W, 3), np.uint8)
+        for steer, throttle, radius, speed in ((54, 152, 0.216, None), (202, 152, 0.0775, None), (125, 158, None, 0.44)):
+            with mock.patch.object(CarSim, "render", lambda _self: blank), CarSim("tapis", real_car=True) as sim:
+                sim.car.trim_deg, sim.car.battery, sim.car.left_scale, sim.car.right_scale = 0.0, 1.0, 1.0, 1.0
+                for _ in range(45):
+                    sim.step(steer, throttle)
+                if radius:
+                    self.assertAlmostEqual(abs(sim.speed / sim.yaw_rate), radius, delta=0.05 * radius)
+                    self.assertEqual(sim.yaw_rate > 0, steer < 128)               # left is left
+                else:
+                    self.assertAlmostEqual(sim.speed, speed, delta=0.05)
 
     def test_desk_mat_like_the_recordings(self):
         with CarSim("desk", seed=1) as sim:

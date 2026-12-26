@@ -235,11 +235,15 @@ def drive_car(race: Race, args) -> None:
 
 
 def drive_sim(race: Race, args) -> None:
-    """The simulator: a new run for each race, at real speed when the computer is fast enough."""
+    """The simulator: a new run for each race, at real speed when the computer is fast enough.
+
+    On the class mat ("tapis"), the simulated car is the measured one, driven by the same code as the real car.
+    """
     from simulator import CarSim
 
     while not race.quit:
-        with CarSim(args.sim, seed=race.number) as sim:
+        with CarSim(args.sim, seed=race.number, real_car=args.sim == "tapis") as sim:
+            car = CarDriver(max_throttle=args.max_throttle) if sim.car else None
             undistort = CameraUndistorter(sim.fisheye)
             floor, motion, filt, fuse = FloorDetector(), MotionEstimator(), StateFilter(FPS), ObstacleFusion()
             pilot = Autopilot(FPS, latency_ms=sim.latency_ms)
@@ -251,15 +255,23 @@ def drive_sim(race: Race, args) -> None:
                 if race.running and frames == 0:
                     number, due = race.number, time.perf_counter()
                 raw = sim.step(*cmd)
-                frame = undistort(raw)
-                mask, boundary = floor(frame)
-                a, w, _, _ = motion(frame, mask)
-                mask, boundary = fuse(mask, boundary, motion.obstacles)
-                state = filt.update(a, w)
+                if car:
+                    car.see(raw, sim.dt)
+                    frame, mask = car.frame, car.mask
+                else:
+                    frame = undistort(raw)
+                    mask, boundary = floor(frame)
+                    a, w, _, _ = motion(frame, mask)
+                    mask, boundary = fuse(mask, boundary, motion.obstacles)
+                    state = filt.update(a, w)
                 wheel, speed = 50.0, 0.0
                 if race.running:
-                    cmd = pilot.decide(mask, boundary, state, floor.seen, dropped=motion.dropped)
-                    wheel, speed = commands_to_percent(cmd[0], pilot.v_target, cmd[1])
+                    if car:
+                        cmd = car.drive()
+                        wheel, speed = commands_to_percent(car.wheel, max(0.0, car.v_cmd), cmd[1])
+                    else:
+                        cmd = pilot.decide(mask, boundary, state, floor.seen, dropped=motion.dropped)
+                        wheel, speed = commands_to_percent(cmd[0], pilot.v_target, cmd[1])
                     frames += 1
                     if "laps" in sim.truth:
                         off += not sim.truth["on_track"]
@@ -268,6 +280,8 @@ def drive_sim(race: Race, args) -> None:
                 elif hand := race.by_hand():
                     cmd, moved = (round(128 + 64 * hand[0]), round(128 + 35 * hand[1])), True
                     wheel, speed = commands_to_percent(cmd[0], HAND_SPEED_MPS if hand[1] > 0 else 0.0, cmd[1])
+                    if car:
+                        cmd = car.to_car(cmd[0], round(128 + 60 * hand[1]), HAND_SPEED_MPS)
                 else:
                     cmd = STOP
                 race.show(raw, frame, mask, wheel, speed)

@@ -23,7 +23,7 @@ We enforce a 4-tier verification pyramid (`perception/test_regression.py` + vali
 
 | Tier | Tool / Command | What It Verifies |
 |---|---|---|
-| **1. Fast Unit Tests (~3.5 s)** | `python test_regression.py` (28 tests) | Exact fisheye undistort inverse, JSON calibration roundtrip, RTSP duplicate-frame detection & `span` scaling, vectorized vs scalar arc parity, Smith predictor rollout signs, actuator deadzone/trim/backlash, causal latency jitter monotonicity, 3D overhang obstacle classification, yellow lane centerline & `Wheel %`/`Speed %` mapping, RTSP watchdog safety, throttle and reverse limits on the real car, phone app rules (who may drive, when the car stops), output timestamping. |
+| **1. Fast Unit Tests (~3.5 s)** | `python test_regression.py` (31 tests) | Exact fisheye undistort inverse, JSON calibration roundtrip, RTSP duplicate-frame detection & `span` scaling, vectorized vs scalar arc parity, Smith predictor rollout signs, actuator deadzone/trim/backlash, causal latency jitter monotonicity, 3D overhang obstacle classification, yellow lane centerline & `Wheel %`/`Speed %` mapping, RTSP watchdog safety, throttle and reverse limits on the real car, phone app rules (who may drive, when the car stops), output timestamping. |
 | **2. Perception Ground-Truth Validation** | `python validate_sim.py --world lab` | Compares estimated speed, yaw rate, steering angle, and floor coverage against 3D physics ground truth (`RMSE`, correlation, regression slope) in both `--clean` and real-camera degraded modes. |
 | **3. Closed-Loop Simulation Benchmarks (Integration)** | `python test_regression.py --integration` & `autopilot.py` | Full autonomous laps on `track`, `monaco`, `suzuka`, and `lab --camo` under: (a) clean ideal camera, (b) real-camera impairments, (c) fully hardened sim (jitter + actuator defects + glare/seams/overhangs), and (d) **non-oracle miscalibration** (wrong fisheye & latency). |
 | **4. Real FPV Video Throughput & Overlay Check** | `python video_control_overlay.py <real_video>` | Verifies real-time CPU latency (`< 40 ms/frame`), yellow centerline stability, `Wheel %` / `Speed %` sanity, and exact CSV (`time,frame,wheel,speed`) schema on real hardware footage. |
@@ -85,7 +85,7 @@ on seeds never used for tuning (`--seeds 4 --first-seed 10 --seconds 20`). `+4` 
 
 Reading notes:
 - `desk`: the old pilot was faster because it drove off the mat. The new one stays on it, but manoeuvres a lot (31 % of the time in reverse).
-- `tapis`: the corners are tighter than the turning circle of the car, so this world is **not solved**.
+- `tapis` (old, smaller version of the mat): the corners are tighter than the turning circle of the car, so this world is **not solved**.
 - Contacts left (`lab`, `lab-camo`): obstacles or walls of the same colour as the floor, which the camera cannot tell apart.
 - The size of the `desk` mat (90 x 40 cm) is assumed, not measured. A first short run on the physical car (8 s at reduced throttle, 2026-12-23) stopped at the mat edges and in front of a box, and turned back each time; see 3.6 for the final version.
 
@@ -138,21 +138,38 @@ A longer run on the same mat, `--race-seconds 60` with the default throttle limi
 Not tested yet: laps of a painted circuit with the physical car (no circuit was available). The recordings of these runs were made in a private room and are not published.
 
 
-### 3.7 The Class Play Mat: Not Solved Yet
-The track of the assignment photo is a 1.00 x 0.70 m play mat (`tapis` in the simulator): 3.5 m per lap, a road 10.7 cm wide, hairpins with a center line of about 5 cm radius. Simulated car with the measured defects, 60 s per run, 3 seeds per direction. Progress is counted along the road, so shortcuts do not count.
+### 3.7 The Class Play Mat: Realistic Simulator, Lap Not Solved Yet
+`CarSim("tapis", real_car=True)` is a copy of the track of the course. In the app: `python web_app.py --sim tapis`.
 
-| Direction | Best progress | Full laps | Time out of the lane | Time on the wrong stretch of road |
-| :--- | :---: | :---: | :---: | :---: |
-| Of the arrows painted on the mat | 0.63 lap | **0 / 3** | 11-25 % | 40-65 % |
-| Opposite | 0.39 lap | **0 / 3** | 4-38 % | 0-3 % |
+| Part | Source |
+| :--- | :--- |
+| Drawing of the mat | Overhead photo of the assignment, straightened and sharpened (`perception/class_mat.png`) |
+| Colors | Matched to a class video taken by a car on this mat |
+| Size: 0.92 x 1.33 m (+/- 0.06 m), 15 cm between the kerbs, 4.93 m per lap | Same video: 18 pictures located on the photo, with the lens 3.3 cm above the floor. **Not checked with a ruler** |
+| Lens | Measured calibration of our car, the one that the driving program corrects |
+| Steering, speed, acceleration, braking, delay | Measurements of our car (3.5) |
+| Lap count | Followed along the road: a shortcut over a kerb does not count |
 
-`autopilot.py` prints more laps on this world (for example 1.31), because it takes the nearest point of the road and counts shortcuts.
+Checks:
+- **Picture:** simulated and real pictures at the same 18 places have a correlation of 0.77 (median), with an average color difference of 17 levels out of 255.
+- **Assignment pictures:** the two camera views of the assignment, not used to build the mat, match the simulator (correlation 0.88 and 0.84, position and crop adjusted). Among seven widths from 0.70 to 1.20 m, they fit best at 0.86-0.92 m.
+- **Car:** turning radius of 21.6 cm to the left and 7.8 cm to the right, equal to the measurements.
+- **Behavior:** the simulated car takes the chequered start line for an obstacle. On the class video, the program makes the same mistake at both crossings of the line (0-1 % of floor seen instead of 27 %).
 
-Two separate reasons:
-1. **The pilot does not know the route.** It avoids edges and goes where there is room. Where two stretches of road are separated only by a thin line, it crosses over and leaves in the wrong direction.
-2. **The car cannot take the hairpins in one go.** Its smallest radius is 7.8 cm to the right and 21.6 cm to the left, so every left hairpin needs several forward and reverse moves.
+The class video shows people, so it is not published. An earlier version of this world was too small (0.70 m wide): the `tapis` results of 3.4 come from it.
 
-Next step before the race in class: give the pilot the map of the mat, keep track of the position of the car on it, and plan the hairpins as several moves. The vision part is ready: on the two pictures of the assignment, the road is found between its borders and the dashed line is accepted as road.
+**Result of the final program, 60 s in the direction of the arrows, 6 seeds:**
+
+| Best progress | Full laps | Time out of the lane | Time on the wrong stretch of road |
+| :---: | :---: | :---: | :---: |
+| 0.27-0.51 lap | **0 / 6** | 12-64 % | 0-59 % |
+
+Three separate reasons:
+1. **The chequered start line looks like an obstacle.** The car may stop, reverse and leave in the wrong direction (on a mat 1.00 m wide, none of the 3 runs moved forward).
+2. **The pilot does not know the route.** It goes where there is room, crosses the thin line between two stretches of road and leaves in the wrong direction.
+3. **The car turns too wide to the left.** The road leaves about 15 cm of radius in a U-turn and the car needs 21.6 cm, so a left hairpin needs forward and reverse moves.
+
+Next step before the race in class: accept the chequered line, give the pilot the map of the mat, keep track of the position of the car on it, and plan the left hairpins as several moves. Locating the camera on the map already works on the class video, but not in real time yet.
 
 ## 4. Conclusion (To Do #11)
 The framework runs from the video to the wheels in real time, in the simulator and on the real car. The minimum of **Ex4 — The Amazing Race**, one full lap, is reached on wide simulated tracks but **not yet on the class play mat** (3.7):

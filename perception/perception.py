@@ -87,6 +87,22 @@ def load_calib_flat(calib_path: str | Path) -> dict:
     return out
 
 
+def level_rotation(K: np.ndarray, D: np.ndarray, is_fisheye: bool = False) -> np.ndarray:
+    """Rotation from the lens axes to a level virtual camera: when the optical centre differs from the
+    measured ground horizon (CX, CY), it keeps the ground horizon at (CX, CY)."""
+    if abs(float(K[1, 2]) - CY) <= 1.0 and abs(float(K[0, 2]) - CX) <= 1.0:
+        return np.eye(3, dtype=np.float64)
+    undistort = cv2.fisheye.undistortPoints if is_fisheye else cv2.undistortPoints
+    x0, y0 = (float(v) for v in undistort(np.array([[[CX, CY]]], dtype=np.float64), K, D)[0, 0])
+    yaw = -math.atan(x0)
+    pitch = math.atan2(y0, math.hypot(1.0, x0))
+    cp, sp = math.cos(pitch), math.sin(pitch)
+    cyw, syw = math.cos(yaw), math.sin(yaw)
+    Rx = np.array([[1.0, 0.0, 0.0], [0.0, cp, -sp], [0.0, sp, cp]], dtype=np.float64)
+    Ry = np.array([[cyw, 0.0, syw], [0.0, 1.0, 0.0], [-syw, 0.0, cyw]], dtype=np.float64)
+    return Rx @ Ry
+
+
 class CameraUndistorter:
     """Rectifies barrel/fisheye frames back to the pinhole geometry (F_PX, CX, CY).
 
@@ -104,24 +120,8 @@ class CameraUndistorter:
                 K = np.asarray(cfg["camera_matrix"], dtype=np.float64)
                 D = np.asarray(cfg["dist_coeffs"], dtype=np.float64)
                 P = np.array([[F_PX, 0.0, CX], [0.0, F_PX, CY], [0.0, 0.0, 1.0]], dtype=np.float64)
-                R = np.eye(3, dtype=np.float64)
                 is_fisheye = bool(cfg.get("fisheye_model", False))
-                # If the lens optical centre differs from the measured ground horizon (CX, CY),
-                # rotate the virtual pinhole camera so the ground horizon stays at (CX, CY).
-                if abs(float(K[1, 2]) - CY) > 1.0 or abs(float(K[0, 2]) - CX) > 1.0:
-                    pt = np.array([[[CX, CY]]], dtype=np.float64)
-                    if is_fisheye:
-                        xy = cv2.fisheye.undistortPoints(pt, K, D)[0, 0]
-                    else:
-                        xy = cv2.undistortPoints(pt, K, D)[0, 0]
-                    x0, y0 = float(xy[0]), float(xy[1])
-                    yaw = -math.atan(x0)
-                    pitch = math.atan2(y0, math.hypot(1.0, x0))
-                    cp, sp = math.cos(pitch), math.sin(pitch)
-                    cyw, syw = math.cos(yaw), math.sin(yaw)
-                    Rx = np.array([[1.0, 0.0, 0.0], [0.0, cp, -sp], [0.0, sp, cp]], dtype=np.float64)
-                    Ry = np.array([[cyw, 0.0, syw], [0.0, 1.0, 0.0], [-syw, 0.0, cyw]], dtype=np.float64)
-                    R = Rx @ Ry
+                R = level_rotation(K, D, is_fisheye)
                 if is_fisheye:
                     m1, m2 = cv2.fisheye.initUndistortRectifyMap(K, D, R, P, (W, H), cv2.CV_16SC2)
                 else:

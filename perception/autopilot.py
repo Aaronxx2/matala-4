@@ -987,7 +987,7 @@ def main():
         est_fisheye = 0.0 if args.no_undistort else (
             args.est_fisheye if args.est_fisheye is not None else sim.fisheye
         )
-        undistort = CameraUndistorter(est_fisheye, args.calib if not args.no_undistort else None)
+        undistort = CameraUndistorter(est_fisheye, (args.calib or sim.calib) if not args.no_undistort else None)
         comp_ms = 0.0 if args.no_latency_comp else (
             args.est_latency_ms if args.est_latency_ms is not None
             else float(calib_cfg.get("latency_ms", sim.latency_ms))

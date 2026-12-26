@@ -13,6 +13,9 @@ Keyboard driving (same keys as the repo script):
 Model: 3D rigid-body vehicle dynamics via `fps-physics` (`agent.exe`, Froude-scaled
 1:67.5 with Pacejka tires, raycast suspensions, AWD traction and Rapier collisions).
 Rendering: textured floor projected with a homography, walls and poles as vertical panels.
+
+"tapis" is the track of the course: the real mat (photo, size, colours) seen through the measured lens
+of the car. CarSim("tapis", real_car=True) also takes the bytes sent to the real car and moves like it.
 """
 from __future__ import annotations
 
@@ -26,7 +29,7 @@ import numpy as np
 
 from fps_physics_bridge import FpsPhysicsWorld, PHYS_MAX_STEER_DEG, build_world_blueprint, export_playground_map
 from perception import (CAM_HEIGHT_M, CAM_TO_FRONT_M, CAM_TO_REAR_M, CAR_LENGTH_M, CAR_WIDTH_M,
-                        CX, CY, F_PX, H, HFOV_DEG, MAX_STEER_DEG, W, WHEELBASE_M)
+                        CX, CY, F_PX, H, HFOV_DEG, MAX_STEER_DEG, W, WHEELBASE_M, level_rotation, load_calib_flat)
 
 PPM = 300                    # texture pixels per metre
 ROOM_M = 7.0                 # square room
@@ -85,31 +88,30 @@ MONACO_PX = [
     (122, 578), (100, 572), (78, 552), (66, 530),
 ]
 
-# Centreline of the "tapis" world: the real play mat of the course, traced from an overhead photo
-# (395 x 522 px) along its dashed centre line, in the direction of the chevrons, starting on the
-# chequered line of the long left straight. The serpentine's lanes are separated only by thin kerbs,
-# so the neighbouring lanes show up as road, as on the real mat.
-# Measured real play mat dimensions: 1.00 m x 0.70 m (mat bbox on the 395 x 522 photo: ~310 x 453 px)
-# -> ~0.223 cm/px, road ~10.7 cm asphalt + ~1.3 cm kerb (48 px leaves the 4-6 px barrier between serpentine lanes), lap ~3.53 m.
-TAPIS_M_PER_PX = 0.00223
-TAPIS_ROAD_PX = 48
-# dashed centre line measured on the photo: one dash every ~14.5 px, ~7 px long, ~2 px wide
-TAPIS_DASH_PX = (14.5, 7.0, 2.0)
-TAPIS_PX = [
-    (78, 200), (78, 260), (78, 320), (78, 380), (79, 410), (83, 419), (88, 426), (95, 430),
-    (103, 432), (117, 429), (133, 421), (150, 414), (167, 409), (183, 407), (200, 407), (213, 408),
-    (227, 411), (240, 416), (253, 422), (264, 425), (273, 426), (282, 423), (290, 417), (296, 408),
-    (301, 397), (303, 385), (302, 372), (300, 333), (295, 326), (287, 321), (279, 317), (270, 316),
-    (240, 316), (210, 317), (180, 318), (151, 316), (144, 313), (138, 308), (134, 301), (132, 294),
-    (132, 286), (134, 279), (138, 272), (144, 267), (151, 264), (158, 263), (180, 263), (210, 263),
-    (238, 262), (246, 261), (254, 257), (260, 250), (264, 242), (267, 232), (267, 223), (264, 213),
-    (260, 205), (254, 198), (246, 194), (238, 193), (215, 193), (195, 193), (174, 191), (167, 187),
-    (162, 180), (157, 171), (155, 160), (155, 150), (157, 139), (162, 130), (167, 123), (174, 119),
-    (182, 117), (200, 118), (220, 123), (240, 131), (261, 141), (268, 140), (274, 137), (280, 132),
-    (285, 124), (288, 115), (289, 106), (288, 96), (286, 86), (282, 78), (276, 72), (270, 68),
-    (263, 67), (240, 66), (200, 65), (160, 66), (125, 67), (95, 68), (88, 72), (83, 78),
-    (79, 85), (78, 93), (78, 140),
+# "tapis" world: the play mat of the course. class_mat.png is the overhead photo of the assignment, straightened
+# and sharpened, in the colours that the car's camera gives; its alpha channel is the road (between the kerbs).
+# One pixel is 1/1000 of the mat width. The width comes from a video of a car on this mat, located on the photo
+# image by image: the lens is 3.3 cm above the floor, hence a mat of 0.92 x 1.33 m (+-0.06). Not measured with a ruler.
+MAT_IMAGE = Path(__file__).with_name("class_mat.png")
+MAT_WIDTH_M = 0.92
+MAT_MARGIN_M = 0.8                    # floor around the mat
+MAT_MIPS = (1, 3, 8, 24)              # reductions of the picture, against flicker far from the car
+# its dashed centre line, in the direction of the arrows, from the chequered line (pixels of class_mat.png)
+MAT_PX = [
+    (137, 584), (138, 779), (139, 969), (138, 1154), (139, 1248), (157, 1277), (176, 1297), (201, 1307), (231, 1316),
+    (275, 1305), (324, 1278), (376, 1260), (430, 1246), (482, 1241), (534, 1241), (574, 1247), (618, 1257), (661, 1271),
+    (701, 1291), (734, 1304), (763, 1310), (793, 1303), (824, 1286), (846, 1258), (858, 1221), (854, 1185), (856, 1143),
+    (852, 1033), (834, 1013), (815, 991), (792, 974), (764, 966), (669, 966), (573, 967), (476, 968), (380, 968),
+    (349, 968), (325, 951), (316, 918), (317, 892), (318, 863), (315, 836), (329, 810), (355, 795), (382, 796),
+    (407, 797), (479, 795), (576, 794), (669, 792), (697, 794), (729, 792), (756, 768), (760, 736), (757, 700),
+    (757, 671), (759, 637), (756, 605), (741, 573), (703, 569), (675, 569), (598, 570), (532, 569), (459, 569),
+    (421, 569), (397, 540), (394, 498), (397, 456), (395, 422), (395, 380), (393, 337), (425, 309), (460, 308),
+    (492, 309), (554, 317), (621, 333), (692, 353), (763, 388), (785, 404), (811, 404), (843, 390), (850, 349),
+    (849, 314), (851, 282), (849, 248), (846, 211), (833, 183), (814, 163), (794, 148), (770, 139), (693, 133),
+    (557, 136), (421, 135), (303, 136), (203, 137), (183, 156), (165, 176), (146, 198), (135, 225), (136, 384),
 ]
+MAT_START_PX = (137, 508)              # centre of the car on the start line
+REAL_CALIB = Path(__file__).with_name("real_car_calib.json")
 
 # "desk" world: the plain dark desk mat of the real test drives (outputs/reel/classic_*). The mat is the
 # drivable area, the lighter desk around it is not. Size assumed (standard 90 x 40 cm mat), not measured.
@@ -122,30 +124,35 @@ DESK_PPM = 600
 CODEC_BLOCK_PX = 20
 CODEC_SKIP_DIFF = 2.2                 # mean grey-level change below which a block is skipped
 
-# world name -> dashed centre line (period, dash length, line width), in metres
-DASHED_WORLDS = {"tapis": tuple(v * TAPIS_M_PER_PX for v in TAPIS_DASH_PX)}
-
 # world name -> (traced points, metres per image pixel, texture pixels per metre, track width in metres)
 TRACED_WORLDS = {
     "suzuka": (SUZUKA_PX, 0.02, 200, 0.45),
     "monaco": (MONACO_PX, 0.02, 200, 0.45),
-    "tapis": (TAPIS_PX, TAPIS_M_PER_PX, 600, TAPIS_ROAD_PX * TAPIS_M_PER_PX),
 }
+
+
+def smooth_closed(p: np.ndarray, passes: int = 4) -> np.ndarray:
+    for _ in range(passes):                              # Chaikin corner cutting = smooth closed curve
+        q = np.roll(p, -1, axis=0)
+        p = np.stack([0.75 * p + 0.25 * q, 0.25 * p + 0.75 * q], 1).reshape(-1, 2)
+    return p
+
+
+def resample_closed(p: np.ndarray, step: float) -> np.ndarray:
+    """One point every `step` metres along the closed curve."""
+    pc = np.vstack([p, p[:1]])
+    s = np.concatenate([[0], np.cumsum(np.hypot(*np.diff(pc, axis=0).T))])
+    t = np.arange(0, s[-1], step)
+    return np.stack([np.interp(t, s, pc[:, 0]), np.interp(t, s, pc[:, 1])], 1)
 
 
 def traced_centreline(points, scale, margin=1.0, step=0.02):
     """-> (centreline points in metres, room width, room height)."""
-    p = np.array(points, float)
-    for _ in range(4):                                   # Chaikin corner cutting = smooth closed curve
-        q = np.roll(p, -1, axis=0)
-        p = np.stack([0.75 * p + 0.25 * q, 0.25 * p + 0.75 * q], 1).reshape(-1, 2)
+    p = smooth_closed(np.array(points, float))
     p[:, 1] = p[:, 1].max() - p[:, 1]                    # image y goes down, world y goes up
     p = p * scale
     p -= p.min(0) - margin
-    pc = np.vstack([p, p[:1]])
-    s = np.concatenate([[0], np.cumsum(np.hypot(*np.diff(pc, axis=0).T))])
-    t = np.arange(0, s[-1], step)                        # resample every `step` metres
-    line = np.stack([np.interp(t, s, pc[:, 0]), np.interp(t, s, pc[:, 1])], 1)
+    line = resample_closed(p, step)
     w, h = np.ceil((p.max(0) + margin) * 4) / 4
     return line, float(w), float(h)
 
@@ -169,6 +176,72 @@ def _floor_texture(rng, base_bgr, w_m=ROOM_M, h_m=ROOM_M, ppm=PPM):
     return tex
 
 
+def real_lens_rays(calib: str | Path = REAL_CALIB) -> tuple[np.ndarray, np.ndarray]:
+    """What each pixel of the real camera looks at: (right, down) at depth 1, for a level camera.
+
+    Inverse of the correction made by perception.CameraUndistorter with the same file. The measured lens
+    formula stops making sense near the corners (beyond 52 degrees): there, the angle goes on growing evenly.
+    """
+    cfg = load_calib_flat(calib)
+    K, D = np.asarray(cfg["camera_matrix"], float), np.asarray(cfg["dist_coeffs"], float).ravel()
+    k1, k2, p1, p2, k3 = D[:5]
+    yy, xx = np.mgrid[0:H, 0:W].astype(float)
+    xd, yd = (xx - K[0, 2]) / K[0, 0], (yy - K[1, 2]) / K[1, 1]
+    ru = np.linspace(0.0, 1.3, 500)
+    rd = ru * (1 + k1 * ru ** 2 + k2 * ru ** 4 + k3 * ru ** 6)
+    slope = (math.atan(ru[-1]) - math.atan(ru[-20])) / (rd[-1] - rd[-20])
+    x, y = xd, yd
+    for _ in range(10):                                  # remove the small tangential part, then the radial one
+        xt, yt = np.clip(x, -1.2, 1.2), np.clip(y, -1.2, 1.2)
+        r2 = xt * xt + yt * yt
+        xr, yr = xd - (2 * p1 * xt * yt + p2 * (r2 + 2 * xt * xt)), yd - (p1 * (r2 + 2 * yt * yt) + 2 * p2 * xt * yt)
+        r = np.hypot(xr, yr)
+        angle = np.where(r < rd[-1], np.arctan(np.interp(r, rd, ru)), math.atan(ru[-1]) + slope * (r - rd[-1]))
+        k = np.tan(np.minimum(angle, math.radians(74.0))) / np.maximum(r, 1e-9)
+        x, y = xr * k, yr * k
+    d = np.stack([x, y, np.ones_like(x)], -1) @ level_rotation(K, D).T
+    z = np.maximum(d[..., 2], 0.2)
+    return (d[..., 0] / z).astype(np.float32), (d[..., 1] / z).astype(np.float32)
+
+
+class MeasuredCar:
+    """The real car, as measured on 24 and 25 December 2026 (docs/testing_and_benchmarks.md, 3.5).
+
+    Takes the two bytes sent to the car, returns those that make the physics engine move like it. Battery,
+    steering trim and locks change a little with the seed, within what was measured.
+    """
+
+    def __init__(self, calib: str | Path = REAL_CALIB, seed: int = 0):
+        cfg = load_calib_flat(calib)
+        self.offsets, self.degrees = np.array(cfg["steer_map"], float).T
+        self.deadzone, self.mps_per_unit = float(cfg["throttle_deadzone"]), float(cfg["mps_per_throttle_unit"])
+        rng = self.rng = np.random.default_rng(1000 + seed)
+        self.battery, self.trim_deg = float(rng.uniform(0.85, 1.15)), float(rng.uniform(-1.0, 1.0))
+        self.left_scale, self.right_scale = float(rng.uniform(0.85, 1.2)), float(rng.uniform(0.85, 1.1))
+        self.acc_rate, self.brake_tau = float(cfg["motor_acc_rate"]), float(cfg["motor_brake_tau_s"])
+        self.speed = 0.0                                          # what the real car would do now (m/s)
+        self.last = (128, 128)
+        self.queue = deque([self.last] * 2)                       # command delay: 2 images
+
+    def __call__(self, steer_byte: int, throttle_byte: int, engine_speed: float, dt: float) -> tuple[float, float]:
+        if self.rng.random() > 0.04:                              # otherwise a lost packet: the previous one stays
+            self.last = (steer_byte, throttle_byte)
+        self.queue.append(self.last)
+        steer, thr = self.queue.popleft()
+        deg = float(np.interp(steer - 128, self.offsets, self.degrees))           # < 0 = left
+        deg = deg * (self.left_scale if deg < 0 else self.right_scale) + self.trim_deg
+        target = max(0.0, abs(thr - 128) - self.deadzone) * self.mps_per_unit * self.battery
+        target = math.copysign(target, thr - 128) * max(0.5, 1.0 - 0.18 * (deg / MAX_STEER_DEG) ** 2)
+        speeding_up = abs(target) > abs(self.speed) and target * self.speed >= 0
+        rate = self.acc_rate if speeding_up else 1.0 / self.brake_tau
+        self.speed += (target - self.speed) * min(1.0, rate * dt)
+        push = self.speed + 4.0 * (self.speed - engine_speed)     # the engine is slower than the real motor
+        if push * self.speed <= 0.0:
+            push = 0.0
+        lock = PHYS_MAX_STEER_DEG
+        return 128 + float(np.clip(deg, -lock, lock)) / MAX_STEER_DEG * 64, 128 + float(np.clip(push / SPEED_PER_UNIT, -128, 127))
+
+
 class CarSim:
     def __init__(
         self,
@@ -186,6 +259,7 @@ class CarSim:
         visual_realism=DEFAULT_VISUAL_REALISM,
         steer_trim_deg=None,
         speed_scale=None,
+        real_car=False,
     ):
         self.camo = camo          # poles painted like the floor, without the dark base ring
         self.dt = 1.0 / fps
@@ -195,6 +269,11 @@ class CarSim:
         self.overhangs = []       # list of (p1, p2, base_m, top_m) low horizontal bars
         self.track = None
         self.mat = None           # (x0, y0, x1, y1) of the desk mat, "desk" world only
+        self.road = None          # road of the class mat, one cell per texture pixel, "tapis" world only
+        self.calib = None         # calibration file of the simulated lens, when it is the real one
+        self.car = MeasuredCar(seed=seed) if real_car else None
+        if real_car:              # the measurements already contain these defects
+            actuator_realism, steer_trim_deg, speed_scale = 0.0, 0.0, 1.0
         self.track_w = TRACK_W
         self.w = self.h = ROOM_M
         self.ppm = PPM
@@ -204,8 +283,7 @@ class CarSim:
 
         if world in TRACED_WORLDS:
             points, scale, self.ppm, self.track_w = TRACED_WORLDS[world]
-            step = 0.01 if self.track_w < 0.25 else 0.02
-            line, self.w, self.h = traced_centreline(points, scale, step=step)
+            line, self.w, self.h = traced_centreline(points, scale)
         elif world == "track":
             # stadium shape: two 3 m straights joined by two half-circles of radius 1 m
             c = ROOM_M / 2
@@ -217,6 +295,9 @@ class CarSim:
                 np.stack([c - sx, np.full_like(sx, c + 1.0)], 1),
                 np.stack([c - 1.5 - np.cos(a), c - np.sin(a)], 1)])
 
+        elif world == "tapis":
+            tex, line = self._class_mat(rng)
+
         elif world == "desk":
             (self.w, self.h), self.ppm = DESK_ROOM_M, DESK_PPM
             mw, mh = DESK_MAT_M
@@ -224,7 +305,9 @@ class CarSim:
 
         centre = np.array([self.w / 2, self.h / 2])
         self.x, self.y, self.theta = centre[0], centre[1], 0.0
-        if line is not None:
+        if self.road is not None:
+            self.track = line
+        elif line is not None:
             # coloured outer ground, grey track with white borders
             tex = _floor_texture(rng, (70, 110, 60), self.w, self.h, self.ppm)
             self.track = line
@@ -238,18 +321,6 @@ class CarSim:
             cv2.polylines(m, [pts], True, 255, int(self.track_w * self.ppm), cv2.LINE_AA)
             tex[m > 0] = grey[m > 0]
             del grey
-            if world in DASHED_WORLDS:                                # white dashed centre line
-                period, dash, lw = DASHED_WORLDS[world]
-                seg = np.hypot(*np.diff(np.vstack([line, line[:1]]), axis=0).T)
-                arc = np.concatenate([[0.0], np.cumsum(seg)[:-1]])
-                thick = max(1, int(round(lw * self.ppm)))
-                for i in np.nonzero(arc % period < dash)[0]:
-                    a, b = line[i], line[(i + 1) % len(line)]
-                    cv2.line(tex, (int(a[0] * self.ppm), int(a[1] * self.ppm)),
-                             (int(b[0] * self.ppm), int(b[1] * self.ppm)), (235, 235, 235), thick, cv2.LINE_AA)
-            self.x, self.y = line[0]
-            d = line[3] - line[0]
-            self.theta = math.atan2(d[1], d[0])
         elif self.mat is not None:
             tex = self._desk_texture(rng)
             self.x, self.y = self.mat[0] + 0.12, centre[1]
@@ -264,16 +335,22 @@ class CarSim:
                         self.poles.append(p)
             if self.visual_realism > 0.0:
                 self._add_lab_overhangs(rng, centre)
+        if line is not None:                                          # start line
+            self.x, self.y = line[0]
+            d = line[3] - line[0]
+            self.theta = math.atan2(d[1], d[0])
         # non-uniform lighting, as in the real video
         ny, nx = tex.shape[:2]
         gx = np.linspace(0.8, 1.15, nx, dtype=np.float32)
         gy = np.linspace(1.15, 0.8, ny, dtype=np.float32)
         tex *= np.sqrt(gx[None, :] * gy[:, None])[:, :, None]
-        if self.visual_realism > 0.0 and self.mat is None:
+        if self.visual_realism > 0.0 and self.mat is None and self.road is None:
             self._apply_floor_realism(tex, rng, has_track=line is not None)
         self.tex = np.clip(tex, 0, 255).astype(np.uint8)
         del tex
         self.tex_lo = cv2.resize(self.tex, None, fx=1 / 8, fy=1 / 8, interpolation=cv2.INTER_AREA)
+        if self.road is not None:
+            self.mips = [cv2.resize(self.tex, None, fx=1 / k, fy=1 / k, interpolation=cv2.INTER_AREA) for k in MAT_MIPS]
 
         # walls: 0.25 m panels in varied colours (landmarks for rotation)
         self.panels = []
@@ -284,6 +361,8 @@ class CarSim:
             segs += [((0, a), (0, a + .25)), ((self.w, a), (self.w, a + .25))]
         for p1, p2 in segs:
             col = tuple(int(v) for v in rng.integers(60, 230, 3))
+            if self.road is not None:                                 # classroom: plain walls, some wood and dark objects
+                col = [(170, 190, 200), (165, 184, 194), (160, 178, 188), (95, 140, 185), (55, 55, 55)][rng.choice(5, p=(.35, .25, .2, .1, .1))]
             self.panels.append((np.array(p1, float), np.array(p2, float), col))
 
         self.speed = 0.0
@@ -338,7 +417,10 @@ class CarSim:
         )
 
         # Precompute fisheye barrel LUT and vignetting mask once.
-        self._f_render, self._dist_maps = self._build_fisheye_lut(self.fisheye)
+        if self.road is not None:
+            self._build_mat_view()
+        else:
+            self._f_render, self._dist_maps = self._build_fisheye_lut(self.fisheye)
         if self.stream_degrade > 0.0:
             yy, xx = np.mgrid[0:H, 0:W].astype(np.float32)
             r2 = ((xx - CX) / (0.5 * W)) ** 2 + ((yy - CY) / (0.5 * H)) ** 2
@@ -367,7 +449,7 @@ class CarSim:
                 start_y=float(self.y),
                 start_theta=float(self.theta),
                 dt_rc=self.dt,
-                track_rc=self.track,
+                track_rc=self.track if self.road is None else None,     # the class mat is flat, with the same grip everywhere
                 track_w_rc=self.track_w,
                 poles_rc=self.poles,
                 pole_r_rc=POLE_R,
@@ -383,6 +465,58 @@ class CarSim:
                     self._frame_buf.append((k, init_frame.copy()))
                 self._render_idx = n_init
                 self._last_sent_idx = 0
+
+    def _class_mat(self, rng) -> tuple[np.ndarray, np.ndarray]:
+        """The play mat of the course on a tiled floor: sets the room and the road -> (texture, centre line)."""
+        img = cv2.imread(str(MAT_IMAGE), cv2.IMREAD_UNCHANGED)
+        if img is None:
+            raise FileNotFoundError(MAT_IMAGE)
+        mh, mw = img.shape[:2]
+        self.ppm = mw / MAT_WIDTH_M
+        b = int(MAT_MARGIN_M * self.ppm)
+        ny, nx = mh + 2 * b, mw + 2 * b
+        self.w, self.h = nx / self.ppm, ny / self.ppm
+        tex = np.zeros((ny, nx, 3), np.float32) + np.array((135, 158, 172), np.float32)
+        tex += cv2.resize(rng.normal(0, 5, (ny // 30, nx // 30, 1)).astype(np.float32), (nx, ny))[:, :, None]
+        tile = int(0.27 * self.ppm)                               # floor tiles, same scale as the mat on the photo
+        for k in range(tile // 2, max(nx, ny), tile):
+            tex[k:k + 3] *= 0.85
+            tex[:, k:k + 3] *= 0.85
+        inside = np.s_[b:b + mh, b:b + mw]
+        tex[inside] = img[::-1, :, :3]                            # image y goes down, world y goes up
+        self.road = np.zeros((ny, nx), bool)
+        self.road[inside] = img[::-1, :, 3] > 127
+        self.track_w = 0.15                                       # usual width between the kerbs
+        p = np.array(MAT_PX, float)
+        p = np.stack([p[:, 0] + b, mh - 1 - p[:, 1] + b], 1) / self.ppm
+        line = resample_closed(smooth_closed(p, 2), 0.01)
+        # start with the front bumper on the chequered line
+        start = np.array([MAT_START_PX[0] + b, mh - 1 - MAT_START_PX[1] + b]) / self.ppm
+        return tex, np.roll(line, -int(np.hypot(*(line - start).T).argmin()), axis=0)
+
+    def _build_mat_view(self) -> None:
+        """Tables for `_render_mat`: direction seen by each pixel, picture reduction to use, map of the walls."""
+        if self.fisheye > 0.0:
+            self.calib = str(REAL_CALIB)
+            self._ray_x, self._ray_y = real_lens_rays(self.calib)
+        else:
+            yy, xx = np.mgrid[0:H, 0:W].astype(np.float32)
+            self._ray_x, self._ray_y = (xx - CX) / F_PX, (yy - CY) / F_PX
+        ax, ay = self._ray_x, self._ray_y
+        f = self._f_render = 0.98 * min(CX / float(np.abs(ax).max()), CY / float(np.abs(ay).max()), F_PX)
+        self._dist_maps = cv2.convertMaps(CX + f * ax, CY + f * ay, cv2.CV_16SC2)
+        self._floor_top = int(np.argmax((ay > 0.004).any(axis=1)))         # first row that can show the floor
+        depth = CAM_HEIGHT_M / np.maximum(ay[self._floor_top:], 1e-3)
+        want = np.log(np.maximum(self.ppm * depth ** 1.5 / (F_PX * math.sqrt(CAM_HEIGHT_M)), 1.0))
+        logs = np.log(MAT_MIPS)
+        level = np.interp(want, logs, np.arange(len(logs)))
+        self._mip_bands = []                                      # (reduction, rows, weight of this reduction there)
+        for i, k in enumerate(MAT_MIPS):
+            weight = np.clip(1.0 - np.abs(level - i), 0.0, 1.0).astype(np.float32)
+            rows = np.nonzero(weight.max(axis=1) > 0)[0]
+            if len(rows):
+                band = slice(int(rows[0]), int(rows[-1]) + 1)
+                self._mip_bands.append((i, k, band, cv2.merge([weight[band]] * 3)))
 
     def _desk_texture(self, rng) -> np.ndarray:
         """Plain dark mat (L ~ 40, almost no texture) with a rim, on a grey desk (L ~ 85), as recorded."""
@@ -586,15 +720,33 @@ class CarSim:
     def step(self, steer_byte: int, throttle_byte: int):
         if self._physics is None:
             raise RuntimeError("Physics engine is not initialized (or has been closed)")
-        eff_steer, eff_thr = self._apply_actuator_impairments(steer_byte, throttle_byte)
+        if self.car is not None:
+            eff_steer, eff_thr = self.car(steer_byte, throttle_byte, self.speed, self.dt)
+        else:
+            eff_steer, eff_thr = self._apply_actuator_impairments(steer_byte, throttle_byte)
         self._sync_from_physics(self._physics.step(eff_steer, eff_thr))
-        if self.track is not None:                       # lap progress: follow the nearest centreline point
+        if self.road is not None:
+            self._follow_road()
+        elif self.track is not None:                     # lap progress: follow the nearest centreline point
             n = len(self.track)
             win = (self._idx + np.arange(-5, 60)) % n
             j = int(np.argmin(np.hypot(self.track[win, 0] - self.x, self.track[win, 1] - self.y))) - 5
             self._idx = (self._idx + j) % n
             self._progress += j
         return self._deliver_delayed_frame(self._render_stream())
+
+    def _follow_road(self) -> None:
+        """Lap progress on the class mat, where another stretch of road is always close: only the 15 cm of centre
+        line before and after the last position count, so a shortcut over a kerb does not."""
+        d = np.hypot(self.track[:, 0] - self.x, self.track[:, 1] - self.y)
+        win = (self._idx + np.arange(-15, 16)) % len(d)
+        j = int(np.argmin(d[win]))
+        self.lost = bool(d.min() < d[win[j]] - 0.03)      # closer to another stretch of road
+        if d[win[j]] < 0.11:
+            self._idx = int(win[j])
+            self._progress += j - 15
+
+    lost = False
 
     @property
     def truth(self):
@@ -614,6 +766,11 @@ class CarSim:
                     max_corner_off = dc
             t["track_offset_m"] = d_center
             t["on_track"] = bool(max_corner_off < self.track_w / 2)
+            if self.road is not None:                     # real shape of the road, and not the wrong stretch
+                t["on_track"] = not self.lost and all(
+                    self.road[int(np.clip((self.y + lx * s + ly * c) * self.ppm, 0, self.road.shape[0] - 1)),
+                              int(np.clip((self.x + lx * c - ly * s) * self.ppm, 0, self.road.shape[1] - 1))]
+                    for lx in (-hl, hl) for ly in (-hw, hw))
             t["laps"] = self._progress / len(self.track)
         elif self.mat is not None:                       # "on track" = the whole chassis is on the mat
             c, s = abs(math.cos(self.theta)), abs(math.sin(self.theta))
@@ -658,7 +815,35 @@ class CarSim:
         fwd_y = float(np.clip(2.0 * (qy * qz - qw * qx), -0.15, 0.15))
         return math.asin(fwd_y)
 
+    def _render_mat(self) -> np.ndarray:
+        """Class mat through the real lens: each pixel looks up the floor point (or the wall) that it sees."""
+        pitch, f, top = self._chassis_pitch_rad(), self._f_render, self._floor_top
+        img = np.full((H, W, 3), (205, 200, 195), np.uint8)
+        for _, p1, p2, col in sorted(((self._cam((a + b) / 2)[1], a, b, col) for a, b, col in self.panels), key=lambda it: -it[0]):
+            self._quad(img, p1, p2, WALL_H, col, f_cur=f, cy_cur=CY + f * pitch)
+        img = cv2.remap(img, *self._dist_maps, cv2.INTER_LINEAR, borderMode=cv2.BORDER_REPLICATE)
+        down = self._ray_y[top:] + pitch
+        ahead = CAM_HEIGHT_M / np.maximum(down, 1e-3)
+        right = self._ray_x[top:] * ahead
+        (cam_x, cam_y), c, s = map(float, self._cam_world_xy()), math.cos(self.theta), math.sin(self.theta)
+        x = (cam_x + ahead * c + right * s) * self.ppm
+        y = (cam_y + ahead * s - right * c) * self.ppm
+        floor = np.zeros((H - top, W, 3), np.float32)
+        for i, k, band, weight in self._mip_bands:
+            part = cv2.remap(self.mips[i], (x[band] + 0.5) / k - 0.5, (y[band] + 0.5) / k - 0.5, cv2.INTER_LINEAR,
+                             borderMode=cv2.BORDER_REPLICATE)
+            floor[band] += part * weight
+        seen = (down > 0.004) & (x >= 0) & (y >= 0) & (x < self.tex.shape[1]) & (y < self.tex.shape[0])
+        cv2.copyTo(floor.astype(np.uint8), seen.astype(np.uint8), img[top:])
+        return img
+
     def render(self):
+        img = self._render_world() if self.road is None else self._render_mat()
+        img = cv2.GaussianBlur(img, (3, 3), 0)
+        pos, neg = self._noise[int(self.rng.integers(len(self._noise)))]
+        return cv2.subtract(cv2.add(img, pos), neg)
+
+    def _render_world(self) -> np.ndarray:
         f_cur = self._f_render
         pitch = self._chassis_pitch_rad()
         cy_cur = float(np.clip(CY + f_cur * pitch, H * 0.25, H * 0.80))
@@ -710,10 +895,7 @@ class CarSim:
         if self._dist_maps is not None:
             img = cv2.remap(img, self._dist_maps[0], self._dist_maps[1], cv2.INTER_LINEAR,
                             borderMode=cv2.BORDER_REPLICATE)
-
-        img = cv2.GaussianBlur(img, (3, 3), 0)
-        pos, neg = self._noise[int(self.rng.integers(len(self._noise)))]
-        return cv2.subtract(cv2.add(img, pos), neg)
+        return img
 
     def _render_stream(self) -> np.ndarray:
         """Apply cheap-WiFi-RTSP stream degradations (motion blur, softness, exposure, JPEG, drops)."""
@@ -838,7 +1020,7 @@ def main():
         steer, thr = 128, 128
         if args.perception:
             from perception import CameraUndistorter, FloorDetector, MotionEstimator, ObstacleFusion, StateFilter, draw_overlay
-            undistort = CameraUndistorter(sim.fisheye)
+            undistort = CameraUndistorter(sim.fisheye, sim.calib)
             floor, motion, filt, fuse = FloorDetector(), MotionEstimator(), StateFilter(1 / sim.dt), ObstacleFusion()
         while True:
             frame = sim.step(steer, thr)

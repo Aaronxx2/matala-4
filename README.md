@@ -25,7 +25,7 @@ It is hard because the picture arrives about 0.18 s late, the car has no other s
 | Autonomous laps in the simulator, on wide tracks (45-55 cm) | Done, see the results below |
 | Real car driving by itself | Done on a plain mat (5 x 15 s and 1 x 60 s) |
 | Phone app | Done, tested with the simulator and with recorded video |
-| **One lap of the class play mat (11 cm road, hairpins) in under 1 minute** | **Not reached yet, even in the simulator.** The reason and the next step are in `docs/testing_and_benchmarks.md`, 3.7 |
+| **One lap of the class play mat (15 cm road, hairpins) in under 1 minute** | **Not reached yet, even in the simulator.** The mat is now copied in the simulator. The reasons and the next step are in `docs/testing_and_benchmarks.md`, 3.7 |
 
 ---
 
@@ -61,6 +61,7 @@ voiture/
     ├── real_car_calib.json                # Measured values of our car, loaded by default by drive_auto.py
     ├── web_app.py + web_app.html          # Phone app: run and watch the race, or drive by hand
     ├── calibrate_car.py                   # Real-car calibration (checkerboard camera, RTSP latency, UDP drive)
+    ├── class_mat.png                      # Play mat of the course, from the photo of the assignment ("tapis" world)
     ├── simulator.py                       # Realistic 1:67.5 FPV simulator (fisheye, jitter, glare, overhangs, actuators)
     ├── fps_physics_bridge.py              # Pipelined bridge to Rust Rapier3D physics engine (1:67.5 Froude)
     ├── validate_sim.py                    # Perception vs ground-truth validation script
@@ -107,7 +108,7 @@ python autopilot.py --world track --seconds 60 \
     --csv outputs/race_track_60s_commands.csv \
     --map outputs/race_track_60s_map.png
 ```
-Available worlds: `track`, `suzuka`, `monaco`, `tapis`, `lab`, `desk` (plain dark mat on a desk, as in the real recordings) (add `--camo` for floor-colored poles, or `--clean` to disable camera/actuator impairments).
+Available worlds: `track`, `suzuka`, `monaco`, `tapis` (the play mat of the course), `lab`, `desk` (plain dark mat on a desk, as in the real recordings) (add `--camo` for floor-colored poles, or `--clean` to disable camera/actuator impairments).
 
 ---
 
@@ -118,6 +119,8 @@ cd perception
 python web_app.py --sim track
 ```
 The page opens on the computer with a QR code. Scan it with a phone **on the same network**. If Windows asks, allow Python on this network.
+
+To see the car on the play mat of the course, with the measured defects of our car: `python web_app.py --sim tapis`.
 
 - **Race:** choose 15, 30 or 60 s and press **Start race**. The computer does all the driving; the phone shows the video, the time left, the wheel and the speed, and can stop the car.
 - **Drive:** you drive, with four buttons. Refused during a race.
