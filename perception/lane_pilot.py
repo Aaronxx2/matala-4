@@ -18,7 +18,7 @@ from pathlib import Path
 import cv2
 import numpy as np
 
-from ground_map import CAM_FWD_M, CELL_M, SIZE, GroundMap, RoadReader, wrap
+from ground_map import CAM_FWD_M, CELL_M, SIZE, GroundMap, RoadReader, TurnMeter, wrap
 from perception import CAM_HEIGHT_M, CAR_LENGTH_M, CAR_WIDTH_M, CX, CY, F_PX, H, WHEELBASE_M, CameraUndistorter, load_calib_flat
 
 REAR_M = 0.5 * WHEELBASE_M                                   # rear axle behind the centre of the car
@@ -31,6 +31,7 @@ class LanePilot:
     STEP_M, DEPTH, KEEP = 0.030, 11, 260                     # length of an arc, arcs in a sequence, sequences kept
     COMPUTING_MS = 35.0                                      # from the image to the command
     MARGIN_M = 0.007                                         # wanted around the car
+    TURN_ERROR = 0.012                                       # of the turn seen on the walls between two images (rad)
     WALL_M = 0.10                                            # distance of the wall behind the car
     # --- cost of a sequence (s)
     STOP_S = 0.14                                            # the car still moves that long after the throttle is cut
@@ -50,11 +51,12 @@ class LanePilot:
         self.acc_rate, self.brake_tau = float(cfg["motor_acc_rate"]), float(cfg["motor_brake_tau_s"])
         # images until the one that shows the effect of a command, then the same in seconds
         self.delay = max(2, round((float(cfg["loop_delay_ms"]) + self.COMPUTING_MS) / 1000 * fps + 0.6))
-        self.delay_s = self.delay / fps
+        self.delay_s = self.shortest = self.delay / fps
+        self.period = 1.0 / fps                                                    # usual time between two images
         lo, hi = self.degrees.min(), self.degrees.max()
         self.angles = np.array([lo, 0.55 * lo, 0.2 * lo, 0.12 * hi, 0.3 * hi, 0.6 * hi, hi])
         self.undistort = undistort or CameraUndistorter(0.0, str(calib))
-        self.ground, self.reader = GroundMap(self.undistort), RoadReader()
+        self.ground, self.reader, self.meter = GroundMap(self.undistort), RoadReader(), TurnMeter(self.undistort)
         self.ground.set_camera_tilt(float(cfg.get("pitch_deg", 0.0)), float(cfg.get("roll_deg", 0.0)))
         self.gain = 1.0                                                            # real speed / expected speed (battery)
         self.turn = {-1: 1.0, 1: 1.0}                                              # real turn / expected turn, left and right
@@ -135,18 +137,30 @@ class LanePilot:
 
     # ------------------------------ perception -------------------------------
     def see(self, raw: np.ndarray, dt: float | None = None) -> None:
-        dt = min(dt or 1.0 / self.fps, 0.12)
+        dt = min(dt or 1.0 / self.fps, 0.3)                                        # a slow computer skips images
         if not self.told:
             self.sent.append((self.clock, 0.0, STOP))
         self.told = False
         self.clock += dt
+        # a slow computer is busy nearly all the time between two images: its commands leave that much later
+        self.period += 0.2 * (dt - self.period)
+        self.delay_s = self.shortest + max(0.0, 0.85 * self.period - self.COMPUTING_MS / 1000)
+        self.delay = max(2, round(self.delay_s * self.fps))
         angle, throttle = self._command(self.clock - self.delay_s)
         before = self.speed
         self.speed = self._next_speed(self.speed, throttle, dt)
         x, y, th = self.ground.pose
         nx, ny, nth = self._move(x, y, th, 0.5 * (before + self.speed) * dt, self._real(angle))
         old = self.ground.pose.copy()
-        ok = self.ground.update(raw, nx - x, ny - y, nth - th)
+        seen = self.meter.turn(raw)                                               # turn seen on the walls, better than the expected one
+        if seen is None:
+            ok = self.ground.update(raw, nx - x, ny - y, nth - th)
+        else:
+            go = 0.5 * (before + self.speed) * dt
+            middle = th + 0.5 * seen
+            sx = go * math.cos(middle) - REAR_M * (math.cos(th) - math.cos(th + seen))
+            sy = go * math.sin(middle) - REAR_M * (math.sin(th) - math.sin(th + seen))
+            ok = self.ground.update(raw, sx, sy, seen, turn_error=self.TURN_ERROR)
         self.lost = 0 if ok else self.lost + 1
         if ok:
             self.reader.learn(self.ground)

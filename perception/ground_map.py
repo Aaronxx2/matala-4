@@ -28,8 +28,58 @@ KEEP_OLD = 0.8
 MIN_SCORE = 0.45                                    # agreement under which the match is not trusted
 
 
+def _bar(angle_deg: float, cells: int = 9) -> np.ndarray:
+    """Short line in one direction, to follow the lines painted on the ground."""
+    m, c = np.zeros((cells, cells), np.uint8), cells // 2
+    dx, dy = round(c * math.cos(math.radians(angle_deg))), round(c * math.sin(math.radians(angle_deg)))
+    return cv2.line(m, (c - dx, c - dy), (c + dx, c + dy), 1)
+
+
+BARS = [_bar(a) for a in np.arange(0, 180, 22.5)]
+
+
 def wrap(a: float) -> float:
     return (a + math.pi) % (2 * math.pi) - math.pi
+
+
+class TurnMeter:
+    """How much the car turned between two images, seen on what is above the floor: walls, furniture. The road alone
+    can mislead (straight lines, dashes that all look alike), and the car does not always turn as it is told."""
+
+    STEP = 0.0040                                                    # rad per column of the strip
+
+    def __init__(self, undistorter):
+        az, h = np.meshgrid(np.arange(-224, 224) * self.STEP, np.linspace(-0.46, -0.05, 100))
+        u, v = undistorter.raw_pixels(np.tan(az), h / np.cos(az))      # a turn moves the whole strip sideways
+        self.maps = ((u + 0.5) / 2 - 0.5).astype(np.float32), ((v + 0.5) / 2 - 0.5).astype(np.float32)
+        self.last = None
+
+    def turn(self, raw: np.ndarray) -> float | None:
+        """Angle since the last image (rad, > 0 = to the left), None when it cannot be read."""
+        half = cv2.resize(cv2.cvtColor(raw[:H // 2 + 20], cv2.COLOR_BGR2GRAY), None, fx=0.5, fy=0.5, interpolation=cv2.INTER_AREA)
+        strip = cv2.remap(half, *self.maps, cv2.INTER_LINEAR, borderMode=cv2.BORDER_REPLICATE)
+        last, self.last = self.last, strip
+        if last is None:
+            return None
+        p = cv2.goodFeaturesToTrack(last, 90, 0.01, 7)
+        if p is None or len(p) < 12:
+            return None
+        # rough turn first: the middle of the last strip is searched in the new one, both reduced
+        a, b = (cv2.resize(s, None, fx=0.25, fy=0.25, interpolation=cv2.INTER_AREA) for s in (last, strip))
+        found = cv2.matchTemplate(b, a[2:-2, 28:-28], cv2.TM_CCOEFF_NORMED)
+        _, best, _, at = cv2.minMaxLoc(found)
+        rough = 4.0 * (at[0] - 28) if best > 0.5 else 0.0
+        lk = dict(winSize=(21, 21), maxLevel=2, flags=cv2.OPTFLOW_USE_INITIAL_FLOW)
+        shift = np.array((rough, 0.0), np.float32)
+        q, ok, _ = cv2.calcOpticalFlowPyrLK(last, strip, p, p + shift, **lk)
+        back, ok2, _ = cv2.calcOpticalFlowPyrLK(strip, last, q, q - shift, **lk)
+        good = (ok[:, 0] > 0) & (ok2[:, 0] > 0) & (np.abs(back - p).max(axis=(1, 2)) < 1.5)
+        if good.sum() < 10:
+            return None
+        move = (q - p)[good, 0, 0]
+        middle = float(np.median(move))
+        agree = np.abs(move - middle) < 3.0                          # people walking do not agree with the walls
+        return float(move[agree].mean()) * self.STEP if agree.mean() > 0.5 else None
 
 
 class GroundMap:
@@ -48,8 +98,12 @@ class GroundMap:
         self.lean, self.tilt = np.array(lean, float), np.zeros(2)
         u, v = self.undistorter.raw_pixels(-l / z, CAM_HEIGHT_M / z - (self.lean[0] - self.lean[1] * l / z))
         self.seen = (u > 4) & (u < W - 5) & (v > 0) & (v < H - 4)
-        # a near cell covers many image pixels: it is read in a reduced image
-        self.reads = [(k, np.nonzero(where.any(1))[0], ((u + 0.5) / k - 0.5).astype(np.float32), ((v + 0.5) / k - 0.5).astype(np.float32))
+        # A cell covers many image pixels: near the car it is read in a reduced image, and always at 3 points side by
+        # side, or the thin lines of the road would have holes.
+        l3 = (l[:, :, None] + np.array((-1, 0, 1)) * CELL_M / 3).reshape(len(l), -1)
+        z3 = np.repeat(z, 3, axis=1)
+        u3, v3 = self.undistorter.raw_pixels(-l3 / z3, CAM_HEIGHT_M / z3 - (self.lean[0] - self.lean[1] * l3 / z3))
+        self.reads = [(k, np.nonzero(where.any(1))[0], ((u3 + 0.5) / k - 0.5).astype(np.float32), ((v3 + 0.5) / k - 0.5).astype(np.float32))
                       for k, where in ((4, z < 0.12), (2, (z >= 0.12) & (z < 0.2)), (1, z >= 0.2))]
         self.block_uv = ((u + 0.5) / BLOCK_PX - 0.5).astype(np.float32), ((v + 0.5) / BLOCK_PX - 0.5).astype(np.float32)
         self.inner = cv2.erode(self.seen.astype(np.uint8), np.ones((3, 3), np.uint8), borderValue=0).astype(np.float32)
@@ -74,6 +128,9 @@ class GroundMap:
         self.weight = np.zeros((SIZE, SIZE), np.float32)             # 0 = never seen
         self.when = np.full((SIZE, SIZE), -1e9, np.float32)          # image number of the last view
         self.images = self.unsure = 0
+        self.lines = np.zeros((SIZE, SIZE), np.float32)              # black lines seen lately, see RoadReader.read
+        self.lines_at = -1
+        self.now = None                                              # last view: part of the drawing, colours, cells seen
         self.score = 1.0
         self.last_raw = None
 
@@ -85,7 +142,8 @@ class GroundMap:
             if k != done:
                 im, done = cv2.resize(im, None, fx=done / k, fy=done / k, interpolation=cv2.INTER_AREA), k
             r = slice(int(rows[0]), int(rows[-1]) + 1)
-            out[r] = cv2.remap(im, u[r], v[r], cv2.INTER_LINEAR, borderMode=cv2.BORDER_REPLICATE)
+            wide = cv2.remap(im, u[r], v[r], cv2.INTER_LINEAR, borderMode=cv2.BORDER_REPLICATE)
+            out[r] = cv2.resize(wide.astype(np.float32), (self.shape[1], len(wide)), interpolation=cv2.INTER_AREA)
         out[~self.seen] = 0
         return out
 
@@ -171,8 +229,10 @@ class GroundMap:
         self.measured = np.radians((pitch_deg, roll_deg))
         self._tables(self.measured)
 
-    def update(self, raw: np.ndarray, dx: float = 0.0, dy: float = 0.0, dtheta: float = 0.0, spread: float = 1.0) -> bool:
-        """New image. `dx`, `dy`, `dtheta`: motion expected since the last one -> position trusted?"""
+    def update(self, raw: np.ndarray, dx: float = 0.0, dy: float = 0.0, dtheta: float = 0.0, spread: float = 1.0,
+               turn_error: float = 0.10) -> bool:
+        """New image. `dx`, `dy`, `dtheta`: motion expected since the last one (and error of `dtheta`, in rad)
+        -> position trusted?"""
         top, fresh = self.flatten(raw), self.fresh_cells(raw)
         view = top
         guess = np.array([*(self.pose + (dx, dy, dtheta)), *self.tilt])
@@ -182,7 +242,7 @@ class GroundMap:
             self.sure = self.score >= MIN_SCORE
             return True
         if self.images:
-            stiff = 1.0 / np.array([0.02 * spread, 0.02 * spread, 0.10 * spread, TILT_FREE, TILT_FREE]) ** 2
+            stiff = 1.0 / np.array([0.02 * spread, 0.02 * spread, turn_error * spread, TILT_FREE, TILT_FREE]) ** 2
             p, info, box = guess, None, self._view(guess)
             data = []
             for blur, pick, norm, z, l, trust in self.levels:
@@ -191,7 +251,8 @@ class GroundMap:
             p, _, _ = self._match(*data[0], p, 5, guess, stiff)
             p, self.score, info = self._match(*data[1], p, 4, guess, stiff)
             if self.score < MIN_SCORE and spread > 0:                  # wider search around the expected position
-                tries = [guess + (a * 0.02, b * 0.02, c * 0.17, 0, 0) for a in (-1, 0, 1) for b in (-1, 0, 1) for c in (-1, 0, 1)]
+                tries = [guess + (a * 0.02, b * 0.02, c * 0.17, 0, 0) for a in (-1, 0, 1) for b in (-1, 0, 1)
+                         for c in ((-1, 0, 1) if turn_error > 0.05 else (0,))]
                 found = sorted((self._match(*data[0], t, 4, t, stiff) for t in tries), key=lambda f: -f[1])[:3]
                 for q, _, _ in found:
                     q, s, i = self._match(*data[1], q, 4, q, stiff)
@@ -210,6 +271,7 @@ class GroundMap:
         self.unsure = 0 if ok else self.unsure + 1
         if self.unsure >= 10:                                          # lost: draw again from here
             self.weight[:] = 0
+            self.lines[:] = 0
             self.finder.reset()
             self.unsure, ok = 0, True
         self.images += 1
@@ -230,7 +292,9 @@ class GroundMap:
         M = np.float32([[1, 0, -shift[0]], [0, 1, -shift[1]]])
         move = lambda a, v: cv2.warpAffine(a, M, (SIZE, SIZE), flags=cv2.INTER_NEAREST, borderValue=v)
         self.color, self.weight, self.when = move(self.color, (0, 0, 0)), move(self.weight, 0), move(self.when, -1e9)
+        self.lines = move(self.lines, 0)
         self.origin = self.origin + shift * CELL_M
+        self.now = None                                                # it was placed on the drawing before the move
 
     def _draw(self, top: np.ndarray, fresh: np.ndarray) -> None:
         x, y, th = self.pose
@@ -251,6 +315,7 @@ class GroundMap:
         box = np.s_[lo[1]:hi[1], lo[0]:hi[0]]
         whole = cv2.remap(self.inner, col, row, cv2.INTER_LINEAR, borderMode=cv2.BORDER_CONSTANT)
         q[(q < 0.03) | (whole < 0.99)] = 0                           # not the edge of the view, half empty
+        self.now = box, new, q > 0
         old = self.weight[box]
         a = q / np.maximum(q + KEEP_OLD * old, 1e-6)                      # the nearest views count most
         self.color[box] += a[:, :, None] * (new - self.color[box])
@@ -380,6 +445,12 @@ class RoadReader:
 
     LIGHT, DARK, COLOR = 26.0, 40.0, 13.0           # difference with the road (OpenCV Lab levels)
     BRIGHT = 62.0                                   # same, for a wide area: wider than a line, it can be a reflection
+    LIGHT_ROAD = 140.0                              # a road lighter than this has no white lines, only reflections
+    INK, INK_LEVEL = 0.68, 20.0                     # black line: this much darker than all around, and than the road
+    PALE, SHARP = 0.88, 0.08                        # blurred line: this pale at most, with that share of real black
+    PALE_LIGHT, SHARP_LIGHT = 0.70, 0.5             # same on a light road, where the joints of the sheets show too
+    DARK_ROAD = 85.0                                # a road darker than this has no black lines
+    INK_M = 0.105                                   # longest black dash painted on the road
     CHEQUER = 9.0                                   # contrast of the corners of a chequered line
     MARK_M = 0.046                                  # longest mark painted on the road
 
@@ -418,16 +489,49 @@ class RoadReader:
         many = ((count >= 3) & (count > 0.055 * area)).astype(np.uint8)                          # 5 corners in 3.6 cm
         return cv2.morphologyEx(cv2.dilate(many, np.ones((7, 7), np.uint8)), cv2.MORPH_CLOSE, np.ones((9, 9), np.uint8)) > 0
 
+    def ink(self, level: np.ndarray, known: np.ndarray) -> np.ndarray:
+        """How dark each cell is next to its surroundings, for the black lines: whatever the colour of the road."""
+        square = np.ones((11, 11), np.uint8)
+        around = cv2.dilate(np.where(known, level, 0), square)                              # unknown cells do not count
+        around = cv2.erode(np.where(around > 0, around, 255), square)
+        return np.where(known & (level < self.road[0] - 0.4 * self.INK_LEVEL), level / np.maximum(around, 1), 1.0)
+
+    def solid(self, dark: np.ndarray) -> np.ndarray:
+        """Black lines without the dashes. A pale part (blur) counts when it goes on in the direction of a black part,
+        so the joint between two sheets of paper, pale and across the road, does not."""
+        if self.road[0] < self.DARK_ROAD:
+            return np.zeros(dark.shape, np.uint8)
+        most, least = (self.PALE_LIGHT, self.SHARP_LIGHT) if self.road[0] > self.LIGHT_ROAD else (self.PALE, self.SHARP)
+        thick = np.ones((3, 3), np.uint8)                                      # or a line at an angle is a staircase
+        black = cv2.dilate((dark < self.INK).astype(np.uint8), thick) > 0
+        pale = cv2.dilate((dark < most).astype(np.uint8), thick)
+        line = np.zeros_like(pale)
+        for bar in BARS:
+            part = cv2.morphologyEx(pale, cv2.MORPH_OPEN, bar)
+            n, label, stats, _ = cv2.connectedComponentsWithStats(part, connectivity=8)
+            share = np.bincount(label[black], minlength=n) / np.maximum(stats[:, cv2.CC_STAT_AREA], 1)
+            share[0] = 0
+            line |= (share > least)[label].astype(np.uint8)
+        _, label, stats, _ = cv2.connectedComponentsWithStats(line, connectivity=8)
+        keep = np.hypot(stats[:, cv2.CC_STAT_WIDTH], stats[:, cv2.CC_STAT_HEIGHT]) * CELL_M > self.INK_M
+        keep[0] = False
+        line = cv2.erode(cv2.copyMakeBorder(keep[label].astype(np.uint8), 1, 1, 1, 1, cv2.BORDER_REPLICATE), np.ones((2, 2), np.uint8))
+        return cv2.morphologyEx(line[1:-1, 1:-1], cv2.MORPH_CLOSE, np.ones((9, 9), np.uint8))
+
     def read(self, ground: GroundMap) -> tuple[np.ndarray, np.ndarray]:
         """-> (border cells, known cells), booleans of the size of the drawing."""
         known = ground.weight > 0.04
         lab = self.lab(ground.color)
         d = lab - self.road
-        colored = known & (np.hypot(d[:, :, 1], d[:, :, 2]) > self.COLOR)
         level = np.where(known, lab[:, :, 0], self.road[0]).astype(np.float32)
+        depth = self.ink(level, known)
+        ink = (depth < self.INK) & (self.road[0] >= self.DARK_ROAD)
+        # the lens changes the colours near its edge, and more so on a road of a strong colour
+        limit = max(self.COLOR, 0.65 * math.hypot(self.road[1] - 128, self.road[2] - 128))
+        colored = known & ~ink & (np.hypot(d[:, :, 1], d[:, :, 2]) > limit)
         lines = cv2.morphologyEx(level, cv2.MORPH_TOPHAT, np.ones((11, 11), np.uint8))       # what is lighter than all around
-        light = known & ~colored & ((lines > self.LIGHT) & (d[:, :, 0] > 0.6 * self.LIGHT) | (d[:, :, 0] > self.BRIGHT))
-        dark = known & ~colored & (d[:, :, 0] < -self.DARK)
+        light = known & ~colored & (self.road[0] < self.LIGHT_ROAD) & ((lines > self.LIGHT) & (d[:, :, 0] > 0.6 * self.LIGHT) | (d[:, :, 0] > self.BRIGHT))
+        dark = known & ~colored & ~ink & (d[:, :, 0] < -self.DARK)
         flag = self.chequered(level, known)
         light &= ~flag
         dark &= ~flag
@@ -440,4 +544,11 @@ class RoadReader:
             keep = (size > self.MARK_M) | (touch & (stats[:, cv2.CC_STAT_AREA] >= 3))
             keep[0] = False
             border |= keep[label].astype(np.uint8)
+        # a line seen in one view counts, even if the drawing is blurred there, until three views do not see it any more
+        if ground.now is not None and ground.lines_at != ground.images:
+            box, view, seen = ground.now
+            line = self.solid(np.where(flag[box], 1.0, self.ink(self.lab(view)[:, :, 0], seen)))
+            ground.lines[box] = np.maximum(ground.lines[box] * np.where(seen, 0.75, 1.0), line)
+            ground.lines_at = ground.images
+        border |= (ground.lines > 0.45).astype(np.uint8)
         return cv2.morphologyEx(border, cv2.MORPH_CLOSE, np.ones((4, 4), np.uint8)) > 0, known

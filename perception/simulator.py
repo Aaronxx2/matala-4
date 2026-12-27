@@ -113,6 +113,17 @@ MAT_PX = [
 MAT_START_PX = (137, 508)              # centre of the car on the start line
 REAL_CALIB = Path(__file__).with_name("real_car_calib.json")
 
+# Boards used in class on 2026-12-27: a plain colour, black lines, dashed centre line. Colours, width of the road, lines
+# and dashes come from the video of our car. The whole boards were never filmed: their size and their shape are guesses.
+# name -> (colour BGR, width of the road, width of the lines, dash, gap, in metres, same way round as the mat?)
+BOARDS = {
+    "pink": ((135, 88, 200), 0.144, 0.004, 0.045, 0.025, False),
+    "white": ((188, 188, 184), 0.106, 0.003, 0.025, 0.018, False),
+    "white_winding": ((188, 188, 184), 0.106, 0.003, 0.025, 0.018, True),
+    "pink_winding": ((135, 88, 200), 0.144, 0.004, 0.045, 0.025, True),
+}
+BOARD_LOOP_M = (0.98, 0.74, 0.15)      # length and width of the board, radius of the corners of the centre line
+
 # "desk" world: the plain dark desk mat of the real test drives (outputs/reel/classic_*). The mat is the
 # drivable area, the lighter desk around it is not. Size assumed (standard 90 x 40 cm mat), not measured.
 DESK_MAT_M = (0.90, 0.40)
@@ -222,6 +233,9 @@ class MeasuredCar:
         # the camera leans a little: -1.3 degrees of pitch on one surface, -4 on another
         self.camera_lean = tuple(float(v) for v in np.radians((cfg["pitch_deg"] + rng.uniform(-1.5, 1.5), cfg["roll_deg"] + rng.uniform(-2.0, 2.0))))
         self.speed = 0.0                                          # what the real car would do now (m/s)
+        self.wheel_deg = 0.0
+        # seen on the boards on 27 December 2026: the wheels take up to 0.1 s to turn, and the car slows down at full right
+        self.wheel_lag, self.load = float(rng.uniform(0.02, 0.12)), float(rng.uniform(0.5, 4.5))
         self.last = (128, 128)
         # commands act 80 ms later: 40 ms to reach the wheels (170 ms with the video, 175 measured) and 40 ms of computing
         self.queue = deque([self.last] * 2)
@@ -233,8 +247,11 @@ class MeasuredCar:
         steer, thr = self.queue.popleft()
         deg = float(np.interp(steer - 128, self.offsets, self.degrees))           # < 0 = left
         deg = deg * (self.left_scale if deg < 0 else self.right_scale) + self.trim_deg
-        target = max(0.0, abs(thr - 128) - self.deadzone) * self.mps_per_unit * self.battery
-        target = math.copysign(target, thr - 128) * max(0.5, 1.0 - 0.18 * (deg / MAX_STEER_DEG) ** 2)
+        self.wheel_deg += (deg - self.wheel_deg) * min(1.0, dt / self.wheel_lag)
+        deg = self.wheel_deg
+        load = self.load * (deg / 27.3) ** 2
+        target = max(0.0, abs(thr - 128) - self.deadzone - load) * self.mps_per_unit * self.battery
+        target = math.copysign(target, thr - 128)
         speeding_up = abs(target) > abs(self.speed) and target * self.speed >= 0
         rate = self.acc_rate if speeding_up else 1.0 / self.brake_tau
         self.speed += (target - self.speed) * min(1.0, rate * dt)
@@ -301,6 +318,9 @@ class CarSim:
 
         elif world == "tapis":
             tex, line = self._class_mat(rng)
+
+        elif world in BOARDS:
+            tex, line = self._board(rng, *BOARDS[world])
 
         elif world == "desk":
             (self.w, self.h), self.ppm = DESK_ROOM_M, DESK_PPM
@@ -497,6 +517,42 @@ class CarSim:
         # start with the front bumper on the chequered line
         start = np.array([MAT_START_PX[0] + b, mh - 1 - MAT_START_PX[1] + b]) / self.ppm
         return tex, np.roll(line, -int(np.hypot(*(line - start).T).argmin()), axis=0)
+
+    def _board(self, rng, color, road_m, line_m, dash_m, gap_m, winding) -> tuple[np.ndarray, np.ndarray]:
+        """Plain board with a road drawn in black: a loop near the edge, or the road of the mat, narrower."""
+        self.ppm, self.track_w = 1000.0, road_m
+        if winding:
+            line = resample_closed(smooth_closed(np.array(MAT_PX, float) / 1000 * MAT_WIDTH_M, 2), 0.01)
+            bw, bh = line.max(axis=0) + line.min(axis=0)
+            line[:, 1] = bh - line[:, 1]                          # image y goes down, world y goes up
+            if self.world.startswith("pink"):                     # driven the other way in class: edge on the left
+                line = np.roll(line[::-1], 130, axis=0)
+        else:                                                     # clockwise from the middle of the left side
+            bh, bw, r = BOARD_LOOP_M
+            e = 0.5 * road_m + 0.012
+            corners = ((e + r, bh - e - r, 180), (bw - e - r, bh - e - r, 90), (bw - e - r, e + r, 0), (e + r, e + r, -90))
+            arcs = [(x + r * math.cos(a), y + r * math.sin(a)) for x, y, d in corners for a in np.radians(np.linspace(d, d - 90, 24))]
+            line = resample_closed(np.array([(e, 0.35 * bh), *arcs]), 0.01)
+        m, k = MAT_MARGIN_M, self.ppm
+        line = line + m
+        self.w, self.h = bw + 2 * m, bh + 2 * m
+        nx, ny = int(self.w * k), int(self.h * k)
+        tex = np.zeros((ny, nx, 3), np.float32) + np.array((108, 118, 120), np.float32)
+        tex += cv2.resize(rng.normal(0, 5, (ny // 30, nx // 30, 1)).astype(np.float32), (nx, ny))[:, :, None]
+        inside = np.s_[int(m * k):int((m + bh) * k), int(m * k):int((m + bw) * k)]
+        tex[inside] = np.array(color, np.float32) + cv2.resize(
+            rng.normal(0, 4, (24, 20, 1)).astype(np.float32), (inside[1].stop - inside[1].start, inside[0].stop - inside[0].start))[:, :, None]
+        pts = (line * k).astype(np.int32).reshape(-1, 1, 2)
+        wide, road = np.zeros((ny, nx), np.uint8), np.zeros((ny, nx), np.uint8)
+        cv2.polylines(wide, [pts], True, 255, int((road_m + line_m) * k))
+        cv2.polylines(road, [pts], True, 255, int((road_m - line_m) * k))
+        tex[(wide > 0) & (road == 0)] = 16
+        fine, period = resample_closed(line, 0.002), dash_m + gap_m
+        for i in range(len(fine)):
+            if (i * 0.002) % period < dash_m:
+                cv2.line(tex, *(tuple(int(v * k) for v in fine[j % len(fine)]) for j in (i, i + 1)), (16, 16, 16), int(line_m * k))
+        self.road = road > 0
+        return tex, line
 
     def _build_mat_view(self) -> None:
         """Tables for `_render_mat`: direction seen by each pixel, picture reduction to use, map of the walls."""
@@ -955,7 +1011,7 @@ class CarSim:
         return img
 
 
-WORLDS = ("lab", "track", "suzuka", "monaco", "tapis", "desk")
+WORLDS = ("lab", "track", "suzuka", "monaco", "tapis", *BOARDS, "desk")
 
 
 def export_maps(
