@@ -25,17 +25,19 @@ It is hard because the picture arrives about 0.18 s late, the car has no other s
 | Autonomous laps in the simulator, on wide tracks (45-55 cm) | Done, see the results below |
 | Real car driving by itself | Done on a plain mat (5 x 15 s and 1 x 60 s) |
 | Phone app | Done, tested with the simulator and with recorded video |
-| **One lap of the class play mat (15 cm road, hairpins) in under 1 minute** | **Done in the simulator: 16 cars out of 16**, 31 to 54 s per lap, 14 of them without touching a border. Not tried yet on the real mat. See `docs/testing_and_benchmarks.md`, 3.7 |
+| **Laps with the real car, on a white board with a dashed line** | **Done on 27 December 2026: 10 laps, then 12 laps, in two runs of 60 s**, without leaving the lane. See `docs/testing_and_benchmarks.md`, 3.8 |
+| **One lap of the class play mat (15 cm road, hairpins) in under 1 minute** | **Done in the simulator: 16 cars out of 16**, 31 to 54 s per lap, 14 of them without touching a border. On the real mat: one try of a few seconds, no lap yet. See `docs/testing_and_benchmarks.md`, 3.7 |
 
 ---
 
 ## Key Results at a Glance
+- **Real car on a real circuit (white board, simple loop, dashed line):** two autonomous runs of 60 s in a row, **10 laps (5.7 s each) and 12 laps (4.8 s each)**, never out of the lane, with `python web_app.py --dashes`. A winding circuit with hairpins is not solved with this pilot.
 - **Class play mat (copy of the mat in the simulator, measured car, leaning camera):** full lap in under 60 s for **16 of 16** simulated cars never used during development, average **43 s**. The car is not given a map: it draws the ground while it drives, reads the borders, and finds its own moves, reverse included. All 16 paths: `demo/class_mat_16_races.jpg`.
 - **60-second autonomous race (hardened 3D simulator, wide `track`):** **4.18 full laps** (`49.5 m`, `0.83 m/s`), **0 collisions**, **0 off-track**, **0 reverses** under `130 +/- 25 ms` variable RTSP latency, fisheye (`0.50`), JPEG/motion blur, specular floor glare, UDP drops, `15`-byte motor deadzone (`0.020 m/s/unit`), L/R steer asymmetry (`21.8° / 27.3°`), and uncalibrated trim/battery drag.
 - **Full Monaco circuit (hardened 3D simulator):** **1.00 lap in 63 s** (`62.1 m`, `0.98 m/s`), **0 collisions**, **0 off-track**.
 - **Real FPV video real-time overlay (`20260629103348.mp4`):** **~50 FPS on CPU** (`20.3 ms/frame` avg vs `40 ms` budget at `25 FPS`), generating the yellow centerline, `Wheel: XX%` / `Speed: XX%` HUD, and `time,frame,wheel,speed` CSV.
 - **Multi-seed benchmark (40 unseen runs, 10 worlds):** mean speed `0.56 -> 0.70 m/s`, time off the drivable area `9.8 % -> 1.4 %`, steering jitter halved (see `docs/testing_and_benchmarks.md`, 3.4).
-- **Physical car:** measured automatically (57 runs), then 5 autonomous runs of 15 s and one of 60 s on a mat, stopping at the edges in front of it (see `docs/testing_and_benchmarks.md`, 3.5 and 3.6). Laps on a real circuit are still to be done.
+- **Physical car:** measured automatically (57 runs), then 5 autonomous runs of 15 s and one of 60 s on a mat, stopping at the edges in front of it (see `docs/testing_and_benchmarks.md`, 3.5 and 3.6). Laps on a real circuit: first line of this list.
 - **Automated verification:** `test_regression.py --integration` — all unit & integration regression tests passing.
 
 ---
@@ -59,7 +61,8 @@ voiture/
     ├── autopilot.py                       # Pilot for wide tracks and rooms: latency compensation, arcs, sim runner
     ├── video_control_overlay.py           # Req 2a / To Do #6: yellow centerline + Wheel/Speed % on any video
     ├── lane_pilot.py                      # Pilot for narrow roads with borders, like the class mat (default on the car)
-    ├── ground_map.py                      # Used by lane_pilot: ground drawn from the video, position, borders, camera tilt
+    ├── dash_pilot.py                      # Simple pilot: follows the dashed line in the middle of the road (--dashes)
+    ├── ground_map.py                      # Used by both pilots above: ground drawn from the video, position, borders, camera tilt
     ├── drive_auto.py                      # Guideline 4: real-car autonomous RTSP/UDP runner + safety watchdog
     ├── real_car_calib.json                # Measured values of our car, loaded by default by drive_auto.py
     ├── web_app.py + web_app.html          # Phone app: run and watch the race, or drive by hand
@@ -131,7 +134,7 @@ The simulated car has the measured defects of our car. Other worlds: `--sim trac
 - The car stops by itself when the time is up, when the video is lost (`> 0.6 s`), and when the phone is gone (`> 2.5 s`, or `0.4 s` after releasing a button in Drive).
 - Every race is saved in `perception/outputs/`: raw video, overlay video and CSV.
 
-With the real car, connect the computer to the car's Wi-Fi and run `python web_app.py`. The phone must reach the computer: use a second network of the computer (cable or another Wi-Fi), or join the car's Wi-Fi with the phone (not tried yet).
+With the real car, connect the computer to the car's Wi-Fi and run `python web_app.py --dashes` (road with a dashed line) or `python web_app.py` (class mat). The phone must reach the computer: use a second network of the computer (cable or another Wi-Fi), or join the car's Wi-Fi with the phone (not tried yet).
 
 ---
 
@@ -149,6 +152,8 @@ python drive_auto.py --race-seconds 60 --record-prefix outputs/live_race
 - Press **`M`** to engage autonomous driving (`AUTO`), **`SPACE`/`X`** for instant emergency stop, **`Q`/`ESC`** to stop safely and quit.
 - Automatic RTSP stall watchdog (`> 0.6 s`) stops the car if WiFi drops.
 - Put the car on the road, facing the way to go. On the class mat, do a **first run of 30 s, then the race without closing the program**: the car learns how its camera leans, its battery and its steering, and keeps them for the next run.
+- **Road with a dashed line in the middle: add `--dashes`.** Put the car on the dashes, straight. This is the pilot of our real laps. Without it, the car uses the pilot for the class mat, which did not manage a lap on the real boards.
+- Plug the computer in and close the other heavy programs: a slow computer reacts too late in the bends.
 - `--debug` also shows the ground drawn by the car and the moves it plans.
 - `--wide` uses the other pilot, for a wide track or a room without painted borders (with `--max-throttle 26` for a careful run, up to `48`; default `30`).
 
