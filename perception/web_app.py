@@ -40,6 +40,7 @@ from drive_auto import (
     LatestFrameGrabber,
     add_driver_args,
     make_driver,
+    take_priority,
 )
 from perception import (
     H,
@@ -394,6 +395,7 @@ def make_handler(race: Race, key: str, phone_url: str):
 
 class Server(ThreadingHTTPServer):
     daemon_threads = True
+    allow_reuse_address = False                              # on Windows, two copies could share the port and fight for the car
 
     def handle_error(self, _request, _client) -> None:
         pass                                                 # a phone that leaves in the middle of the video
@@ -410,10 +412,14 @@ def main() -> None:
     ap.add_argument("--no-record", action="store_true", help="do not save the races in outputs/")
     ap.add_argument("--no-browser", action="store_true", help="do not open the page on this computer")
     args = ap.parse_args()
+    take_priority()
 
     race, key = Race(record=not args.no_record), secrets.token_urlsafe(6)
     phone_url = f"http://{lan_ip()}:{args.http_port}/?k={key}"
-    server = Server(("0.0.0.0", args.http_port), make_handler(race, key, phone_url))
+    try:
+        server = Server(("0.0.0.0", args.http_port), make_handler(race, key, phone_url))
+    except OSError:
+        raise SystemExit("The app is already running in another terminal. Close it there first (Ctrl+C), then start again.")
 
     def drive() -> None:
         try:

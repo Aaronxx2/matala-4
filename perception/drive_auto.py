@@ -48,6 +48,7 @@ from autopilot import (
     steer_to_car,
 )
 from calibrate_car import send_drive, stop_car
+from dash_pilot import DashPilot
 from lane_pilot import LanePilot
 from perception import (
     H,
@@ -82,6 +83,15 @@ THR_REVERSE = 21             # reverse is blind (no rear camera): keep it slow
 CORNER_BOOST = 6             # extra throttle at full lock, or the car stalls in tight bends
 FULL_SPEED_MPS = 0.55        # planned speed that gets the full throttle limit
 LOW_FLOOR = 0.08             # less floor than this in the picture: nose against a wall or furniture
+
+
+def take_priority() -> None:
+    """The race goes before every other program of the computer: a busy computer made the car miss images and leave the road."""
+    if os.name == "nt":
+        import ctypes
+        kernel = ctypes.WinDLL("kernel32")
+        kernel.GetCurrentProcess.restype = ctypes.c_void_p
+        kernel.SetPriorityClass(ctypes.c_void_p(kernel.GetCurrentProcess()), 0x80)        # HIGH_PRIORITY_CLASS
 
 
 class LatestFrameGrabber:
@@ -231,11 +241,12 @@ class CarDriver:
 def make_driver(args: argparse.Namespace) -> LanePilot | CarDriver:
     if args.wide:
         return CarDriver(args.calib, max_throttle=args.max_throttle, no_reverse=getattr(args, "no_reverse", False))
-    return LanePilot(args.calib)
+    return DashPilot(args.calib) if args.dashes else LanePilot(args.calib)
 
 
 def add_driver_args(ap: argparse.ArgumentParser) -> None:
     ap.add_argument("--calib", default=str(DEFAULT_CALIB), help="JSON calibration file (default: the measured values of our car)")
+    ap.add_argument("--dashes", action="store_true", help="simple pilot: follows the dashed line in the middle of the road")
     ap.add_argument("--wide", action="store_true", help="pilot for wide tracks and rooms, instead of narrow roads with borders")
     ap.add_argument("--max-throttle", type=int, default=THR_MAX,
                     help=f"with --wide: forward throttle limit in a straight line, {THR_SLOW} (slow) to {THR_LIMIT} (default {THR_MAX})")
@@ -252,6 +263,7 @@ def main() -> None:
     ap.add_argument("--record-prefix", help="save timestamped _raw.mp4, _overlay.mp4 and _commands.csv")
     ap.add_argument("--debug", action="store_true", help="show what the pilot sees and plans on the overlay")
     args = ap.parse_args()
+    take_priority()
 
     grabber = LatestFrameGrabber(args.rtsp)
     fps = grabber.fps if 5.0 <= grabber.fps <= 60.0 else 25.0
