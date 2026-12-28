@@ -208,17 +208,35 @@ The boards of the class are not the play mat: a white one and a pink one, with b
 | First try, 30 s, computer busy with other programs (gaps of 150 ms in the video) | about 2.5 | about 10 s | outer line touched or crossed 3 times, then out at 26 s |
 | 60 s, after giving the program a high priority and setting the delay | **10** | 5.7 s | **never** |
 | 60 s, same settings | **12** | 4.8 s | **never** |
+| 60 s, after the two improvements below | **11** | 5.5 s | **never** |
 
 In the two runs of 60 s, the dashes are seen in 100 % of the images, and the car is 0.5 cm from them (median; under 1.7 cm in 95 % of the images). This distance is read by the program itself in the video, not with another instrument. Laps are timed from the return of the same background. The videos are not published: they show people at home.
 
+**Two improvements made the same evening**, used in the run of 11 laps. Small marks next to a long line are no longer taken for dashes, and a path that bends too much is not followed. The pilot also reads its speed on the ground and lowers the throttle to stay near 0.24 m/s: with a full battery, the car drives at 0.32 to 0.36 m/s for the throttle that was measured at 0.23. In the simulator with this version, 10 cars out of 12 stay in the lane on the simple loops, and 2 leave it for 0.3 to 0.5 % of the time.
+
+**Gaps in the video (phone app, `--dashes`).** After 0.3 s without an image, the car stops, and goes on by itself once the video is regular again; the pilot takes the stop into account. In the 11 real runs of 27 December the longest gap was 0.23 s, so this has never been used on the real car. In the simulator (9 runs of 30 s on the simple loops, with 4 to 6 gaps of 0.4 to 2 s each), 4 runs stay in the lane, 4 leave it for up to 1.2 s in all, and one, with gaps of 1.2 s, for 3 s: the car still drives about 10 cm without seeing. Without a gap, the commands are the same as before (2976 images of the two good runs replayed).
+
 **Limits**
-- One board, one direction, two good runs. The pink board has not been tried with this pilot.
+- One board, one direction, three good runs. For the board of the lab, see 3.9.
 - Winding circuit with hairpins: this pilot leaves the road in the simulator (`white_winding`, `pink_winding`). On the simple loops (`white`, `pink`), 5 simulated runs of 25 s out of 5 without leaving the lane.
 - Once out of the road, it can take the edge of the board or a joint of the floor for dashes: stop the car and put it back.
 - The table of 3.7 was measured with the version of 26 December. `lane_pilot.py` has changed since; only the full lap of `test_regression.py --integration` was run again (passed).
 
+### 3.9 Real Car on the Lab Circuit (2026-12-28)
+The white board of the lab with bends on both sides (S on the right), `python web_app.py --dashes`, one run of 60 s, without touching the car.
+
+| Laps in 60 s | Lap 1 | Lap 2 | Lap 3 | Lap 4 | Lap 5 | Out of the lane |
+| :---: | :---: | :---: | :---: | :---: | :---: | :---: |
+| **5.64** | 10.2 s | 10.6 s | 10.4 s | 10.5 s | 10.5 s | **never** |
+
+**How the laps were measured.** On the video filmed from above with a phone, not by the program: each image is put back on the drawing of the board, and the position of the car is read along the dashed line. The car starts at 0.003 lap; when the 60 s are over it is at 0.646 of its 6th lap. The 60 s are the ones of the program and include the first second, before the car moves. Counting the roll until it stops: 5.68. The lane was checked on this video, one image every 1.5 s.
+
+**In the video of the car:** dashes seen in 100 % of the images, distance to them 0.5 cm (median), under 1.6 cm in 95 % of the images.
+
+**Video:** `demo/race_lab_circuit_60s.mp4`, made with `demo_video.py --blur`. The two views are put together on the first movement of the car, visible in both.
+
 ## 4. Conclusion (To Do #11)
-The framework runs from the video to the wheels in real time, in the simulator and on the real car. The minimum of **Ex4 — The Amazing Race**, one full lap in one minute, is reached **with the real car on a white board with a dashed line: 10 and 12 laps in 60 s** (3.8), and in the simulator, on wide tracks and on a copy of the class play mat. It is **not proven yet with the real car on the real mat** (3.7) nor on a winding board:
+The framework runs from the video to the wheels in real time, in the simulator and on the real car. The minimum of **Ex4 — The Amazing Race**, one full lap in one minute, is reached **with the real car: 5.64 laps in 60 s on the winding white board of the lab** (3.9), 10 to 12 laps on a simple loop (3.8), and in the simulator, on wide tracks and on a copy of the class play mat. It is **not proven yet with the real car on the real mat** (3.7):
 - **Class play mat in simulation:** 16 simulated cars out of 16 do the full lap in under 60 s, without a map of the track.
 - **Wide tracks in simulation:** Completes **4.18 clean laps in 60 seconds** on the hardened `track` simulator (`0` collisions, `0` off-track, `0` reverses) and completes full technical circuits like **Monaco** (`63.6 m` lap) without leaving the lane.
 - **Real-time on real footage:** Runs at **~50 FPS on CPU** (`~20 ms/frame`) on the real FPV car video, producing the yellow lane centerline, `Wheel %` / `Speed %` HUD, and full timestamped `time,frame,wheel,speed` logs.
