@@ -40,7 +40,7 @@ We enforce a 4-tier verification pyramid (`perception/test_regression.py` + vali
 | Median floor detected | `39 %` | `33 %` | **`40 %`** |
 
 ### 3.2 Autonomous Driving Benchmarks (`autopilot.py`, `arcs` planner)
-First version of the pilot (2026-12-02), before the car was measured. The current version drives 4.18 laps in 60 s on `track` (`demo/`).
+First version of the pilot (2026-12-02), before the car was measured. The current version drives 4.18 laps in 60 s on `track`.
 
 | Scenario | Duration | Laps | Distance | Mean Speed | Collisions | Off-Track | Reverse Frames | Max Centerline Offset |
 |---|---|---|---|---|---|---|---|---|
@@ -61,9 +61,7 @@ First version of the pilot (2026-12-02), before the car was measured. The curren
 ### 3.3 Real FPV Footage Benchmark (`20260629103348.mp4`, 1505 frames @ 25.02 FPS)
 - **Compute speed:** `20.3 ms/frame` average (`p95 = 23.5 ms/frame`) -> **`49.3 FPS` on CPU** (~2x real-time headroom at 25 FPS).
 - **Commands produced:** `Wheel` mean `58.6%` (`10.9%..89.8%`), `Speed` mean `39.4%` (`0.0%..100.0%`), no reverse.
-- **Recorded artifacts (timestamped):**
-  - Overlay video: `demo/starter_video_overlay.mp4`
-  - Exact CSV (`time,frame,wheel,speed`): `demo/starter_video_commands.csv`
+- **To make the overlay video and its CSV (`time,frame,wheel,speed`):** `video_control_overlay.py`, command in the README, step 2 of the Quick Start.
 
 ### 3.4 Before / After the Comparison with the Real Recordings (`bench_autopilot.py`)
 Replaying the recordings of the real car showed faults that the simulator did not reproduce, so the simulator was corrected first
