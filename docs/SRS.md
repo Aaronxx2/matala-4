@@ -6,7 +6,7 @@ This document specifies the requirements for an end-to-end, camera-only autonomo
 
 **Primary objective:** Given only the live monocular FPV video stream, compute and execute real-time steering and speed commands so the car completes **at least one full lap in under 60 seconds** without leaving the lane, and maximizes total laps within 1 minute — with **zero human in the loop** during autonomous runs.
 
-**Current state:** reached in the simulator, on wide tracks (45-55 cm) and on a copy of the class play mat (15 cm road with hairpins: 16 cars out of 16). **Not tried yet with the real car on the real mat**, see `testing_and_benchmarks.md`, 3.7.
+**Current state:** reached **with the real car on the winding white board of the lab: 5.64 laps in 60 s** without leaving the lane (28 December 2026, `testing_and_benchmarks.md`, 3.9). Also reached in the simulator, on wide tracks (45-55 cm) and on a copy of the class play mat (15 cm road with hairpins: 16 cars out of 16). No lap yet with the real car on the real play mat (3.7).
 
 **Target audience (KISS):** Designed to be understandable, reproducible, and runnable by any engineering or science student using standard Python (`opencv-python`, `numpy`) without heavy robotics middleware (no ROS or GPU required).
 

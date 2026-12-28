@@ -33,7 +33,7 @@ It is hard because the picture arrives about 0.18 s late, the car has no other s
 | Center line, wheel and speed drawn on a real video | Done |
 | Autonomous laps in the simulator, on wide tracks (45-55 cm) | Done, see the results below |
 | Real car driving by itself | Done on a plain mat (5 x 15 s and 1 x 60 s) |
-| Phone app | Done, tested with the simulator and with recorded video |
+| Phone app | Done: our real races are started with `web_app.py` |
 | **Laps with the real car, on the winding white board of the lab** | **Done on 28 December 2026: 5.64 laps in 60 s**, without leaving the lane. See `docs/testing_and_benchmarks.md`, 3.9 |
 | **Laps with the real car, on a white board with a dashed line (simple loop)** | **Done on 27 December 2026: 10 laps, then 12 laps, in two runs of 60 s**, without leaving the lane. See `docs/testing_and_benchmarks.md`, 3.8 |
 | **One lap of the class play mat (15 cm road, hairpins) in under 1 minute** | **Done in the simulator: 16 cars out of 16**, 31 to 54 s per lap, 14 of them without touching a border. On the real mat: one try of a few seconds, no lap yet. See `docs/testing_and_benchmarks.md`, 3.7 |
@@ -46,7 +46,7 @@ It is hard because the picture arrives about 0.18 s late, the car has no other s
 - **Class play mat (copy of the mat in the simulator, measured car, leaning camera):** full lap in under 60 s for **16 of 16** simulated cars never used during development, average **43 s**. The car is not given a map: it draws the ground while it drives, reads the borders, and finds its own moves, reverse included. Video: `demo/race_simulator_60s.mp4`.
 - **60-second autonomous race (hardened 3D simulator, wide `track`):** **4.18 full laps** (`49.5 m`, `0.83 m/s`), **0 collisions**, **0 off-track**, **0 reverses** under `130 +/- 25 ms` variable RTSP latency, fisheye (`0.50`), JPEG/motion blur, specular floor glare, UDP drops, `15`-byte motor deadzone (`0.020 m/s/unit`), L/R steer asymmetry (`21.8° / 27.3°`), and uncalibrated trim/battery drag.
 - **Full Monaco circuit (hardened 3D simulator):** **1.00 lap in 63 s** (`62.1 m`, `0.98 m/s`), **0 collisions**, **0 off-track**.
-- **Real FPV video real-time overlay (`20260629103348.mp4`):** **~50 FPS on CPU** (`20.3 ms/frame` avg vs `40 ms` budget at `25 FPS`), generating the yellow centerline, `Wheel: XX%` / `Speed: XX%` HUD, and `time,frame,wheel,speed` CSV.
+- **Real FPV video real-time overlay (`20260629103348.mp4`):** **~50 FPS on CPU** (`20.3 ms/frame` avg vs `40 ms` budget at `25 FPS`; about 3 times slower on battery), generating the yellow centerline, `Wheel: XX%` / `Speed: XX%` HUD, and `time,frame,wheel,speed` CSV.
 - **Multi-seed benchmark (40 unseen runs, 10 worlds):** mean speed `0.56 -> 0.70 m/s`, time off the drivable area `9.8 % -> 1.4 %`, steering jitter halved (see `docs/testing_and_benchmarks.md`, 3.4).
 - **Physical car:** measured automatically (57 runs), then 5 autonomous runs of 15 s and one of 60 s on a mat, stopping at the edges in front of it (see `docs/testing_and_benchmarks.md`, 3.5 and 3.6). Laps on a real circuit: first line of this list.
 - **Automated verification:** `test_regression.py --integration` — all unit & integration regression tests passing.
@@ -158,13 +158,13 @@ The measured values of our car are in `perception/real_car_calib.json` and are l
 2. Run the autonomous 1-minute race with full recording and safety interlocks:
 ```bash
 cd perception
-python drive_auto.py --race-seconds 60 --record-prefix outputs/live_race
+python drive_auto.py --dashes --race-seconds 60 --record-prefix outputs/live_race
 ```
 - Starts in **SAFE MANUAL STANDBY**.
 - Press **`M`** to engage autonomous driving (`AUTO`), **`SPACE`/`X`** for instant emergency stop, **`Q`/`ESC`** to stop safely and quit.
 - Automatic RTSP stall watchdog (`> 0.6 s`) stops the car if WiFi drops.
 - Put the car on the road, facing the way to go. On the class mat, do a **first run of 30 s, then the race without closing the program**: the car learns how its camera leans, its battery and its steering, and keeps them for the next run.
-- **Road with a dashed line in the middle: add `--dashes`.** Put the car on the dashes, straight. This is the pilot of our real laps. Without it, the car uses the pilot for the class mat, which did not manage a lap on the real boards.
+- **`--dashes` is for a road with a dashed line in the middle.** Put the car on the dashes, straight. This is the pilot of our real laps. Without it, the car uses the pilot for the class mat, which did not manage a lap on the real boards.
 - Plug the computer in and close the other heavy programs: a slow computer reacts too late in the bends.
 - `--debug` also shows the ground drawn by the car and the moves it plans.
 - `--wide` uses the other pilot, for a wide track or a room without painted borders (with `--max-throttle 26` for a careful run, up to `48`; default `30`).
@@ -181,7 +181,7 @@ python calibrate_car.py drive   --ip 172.16.11.1 --port 23458  --out calib.json
 ## Running Automated Tests
 ```bash
 cd perception
-python test_regression.py                 # Unit tests (~40 s)
+python test_regression.py                 # Unit tests (~80 s)
 python test_regression.py --integration   # Full unit + 3D simulator integration benchmarks
 python bench_autopilot.py --seeds 4       # Closed-loop benchmark over many worlds and seeds
 ```

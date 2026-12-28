@@ -23,9 +23,9 @@ We enforce a 4-tier verification pyramid (`perception/test_regression.py` + vali
 
 | Tier | Tool / Command | What It Verifies |
 |---|---|---|
-| **1. Fast Unit Tests (~3.5 s)** | `python test_regression.py` (31 tests) | Exact fisheye undistort inverse, JSON calibration roundtrip, RTSP duplicate-frame detection & `span` scaling, vectorized vs scalar arc parity, Smith predictor rollout signs, actuator deadzone/trim/backlash, causal latency jitter monotonicity, 3D overhang obstacle classification, yellow lane centerline & `Wheel %`/`Speed %` mapping, RTSP watchdog safety, throttle and reverse limits on the real car, phone app rules (who may drive, when the car stops), output timestamping. |
+| **1. Fast Unit Tests (~80 s)** | `python test_regression.py` (41 tests) | Exact fisheye undistort inverse, JSON calibration roundtrip, RTSP duplicate-frame detection & `span` scaling, vectorized vs scalar arc parity, Smith predictor rollout signs, actuator deadzone/trim/backlash, causal latency jitter monotonicity, 3D overhang obstacle classification, yellow lane centerline & `Wheel %`/`Speed %` mapping, RTSP watchdog safety, throttle and reverse limits on the real car, phone app rules (who may drive, when the car stops), output timestamping. |
 | **2. Perception Ground-Truth Validation** | `python validate_sim.py --world lab` | Compares estimated speed, yaw rate, steering angle, and floor coverage against 3D physics ground truth (`RMSE`, correlation, regression slope) in both `--clean` and real-camera degraded modes. |
-| **3. Closed-Loop Simulation Benchmarks (Integration)** | `python test_regression.py --integration` & `autopilot.py` | Full autonomous laps on `track`, `monaco`, `suzuka`, and `lab --camo` under: (a) clean ideal camera, (b) real-camera impairments, (c) fully hardened sim (jitter + actuator defects + glare/seams/overhangs), and (d) **non-oracle miscalibration** (wrong fisheye & latency). |
+| **3. Closed-Loop Simulation Benchmarks (Integration)** | `python test_regression.py --integration` (all 47 tests, ~7 min) & `autopilot.py` | Full autonomous laps on `track`, `monaco`, `suzuka`, and `lab --camo` under: (a) clean ideal camera, (b) real-camera impairments, (c) fully hardened sim (jitter + actuator defects + glare/seams/overhangs), and (d) **non-oracle miscalibration** (wrong fisheye & latency). |
 | **4. Real FPV Video Throughput & Overlay Check** | `python video_control_overlay.py <real_video>` | Verifies real-time CPU latency (`< 40 ms/frame`), yellow centerline stability, `Wheel %` / `Speed %` sanity, and exact CSV (`time,frame,wheel,speed`) schema on real hardware footage. |
 
 ---
@@ -59,8 +59,8 @@ First version of the pilot (2026-12-02), before the car was measured. The curren
 *\*\*Non-oracle = hardened sim (`fisheye=0.45`, `latency=200 +/- 80 ms`) driven with intentionally wrong perception/controller estimates (`est_fisheye=0.35`, `est_latency=140 ms`).*
 
 ### 3.3 Real FPV Footage Benchmark (`20260629103348.mp4`, 1505 frames @ 25.02 FPS)
-- **Compute speed:** `20.3 ms/frame` average (`p95 = 23.5 ms/frame`) -> **`49.3 FPS` on CPU** (~2x real-time headroom at 25 FPS).
-- **Commands produced:** `Wheel` mean `58.6%` (`10.9%..89.8%`), `Speed` mean `39.4%` (`0.0%..100.0%`), no reverse.
+- **Compute speed:** `20.3 ms/frame` average (`p95 = 23.5 ms/frame`) -> **`49.3 FPS` on CPU** (~2x real-time headroom at 25 FPS), measured on 2 December. On battery with other programs open (28 December), the same version takes 56 ms and the current one 62 ms: plug the computer in. The pilot of our real laps (`dash_pilot.py`) is much lighter, about 5 ms.
+- **Commands produced:** `Wheel` mean `73.0%` (`14.8%..100.0%`), `Speed` mean `23.5%` (`0.0%..53.6%`), no reverse.
 - **To make the overlay video and its CSV (`time,frame,wheel,speed`):** `video_control_overlay.py`, command in the README, step 2 of the Quick Start.
 
 ### 3.4 Before / After the Comparison with the Real Recordings (`bench_autopilot.py`)
@@ -237,5 +237,5 @@ The white board of the lab with bends on both sides (S on the right), `python we
 The framework runs from the video to the wheels in real time, in the simulator and on the real car. The minimum of **Ex4 — The Amazing Race**, one full lap in one minute, is reached **with the real car: 5.64 laps in 60 s on the winding white board of the lab** (3.9), 10 to 12 laps on a simple loop (3.8), and in the simulator, on wide tracks and on a copy of the class play mat. It is **not proven yet with the real car on the real mat** (3.7):
 - **Class play mat in simulation:** 16 simulated cars out of 16 do the full lap in under 60 s, without a map of the track.
 - **Wide tracks in simulation:** Completes **4.18 clean laps in 60 seconds** on the hardened `track` simulator (`0` collisions, `0` off-track, `0` reverses) and completes full technical circuits like **Monaco** (`63.6 m` lap) without leaving the lane.
-- **Real-time on real footage:** Runs at **~50 FPS on CPU** (`~20 ms/frame`) on the real FPV car video, producing the yellow lane centerline, `Wheel %` / `Speed %` HUD, and full timestamped `time,frame,wheel,speed` logs.
-- **Ready for live TA deployment:** Our car is measured (3.5) and has driven by itself on a mat (3.6). `drive_auto.py --race-seconds 60 --record-prefix outputs/race` starts a live race with full safety interlocks (manual standby, instant emergency stop, RTSP watchdog) and complete race recording.
+- **Real-time on real footage:** Runs at **~50 FPS on CPU** (`~20 ms/frame`, computer at full speed) on the real FPV car video, producing the yellow lane centerline, `Wheel %` / `Speed %` HUD, and full timestamped `time,frame,wheel,speed` logs.
+- **Ready for live TA deployment:** Our car is measured (3.5) and has driven its laps on the board of the lab (3.9). `web_app.py --dashes`, or `drive_auto.py --dashes --race-seconds 60 --record-prefix outputs/race`, starts a live race with full safety interlocks (manual standby, instant emergency stop, RTSP watchdog) and complete race recording.
