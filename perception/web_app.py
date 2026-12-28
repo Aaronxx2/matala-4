@@ -59,6 +59,9 @@ from perception import (
 HERE = Path(__file__).resolve().parent
 DURATIONS_S = (15, 30, 60)
 PHONE_TIMEOUT_S = 2.5
+PAUSE_S = 0.3                # no new image for that long: the car waits, and goes on when the video is back
+SETTLE_S = 0.15              # then the late images arrive first, all together: the car goes once they are through
+GIVE_UP_S = 4.0              # end of the race, and new connection to the car
 HAND_TIMEOUT_S = 0.4         # driving by hand: the phone repeats the command while a button is held
 FPS = 25.0
 STOP = (128, 128)
@@ -99,6 +102,12 @@ class Race:
             if self.running:
                 self.running, self.message = False, message
                 self.wheel, self.speed = 50.0, 0.0
+
+    def wait(self, waiting: bool) -> None:
+        """During a race, the car stands still until the video is back."""
+        with self.lock:
+            if self.running:
+                self.message = "No video: the car waits" if waiting else "Racing"
 
     def drive(self, right: float, forward: float) -> bool:
         """Command from the buttons of the phone. Refused during a race."""
@@ -172,6 +181,32 @@ class Race:
             self.files = None
 
 
+class Pause:
+    """Gap in the video during a race: when to stop, and when to go again."""
+
+    def __init__(self):
+        self.on, self.back, self.last = False, None, 0.0
+
+    def due(self, age: float) -> bool:
+        """`age` seconds without a new image: is it time to stop? True only once."""
+        if age > PAUSE_S:
+            self.back = None
+            if not self.on:
+                self.on = True
+                return True
+        return False
+
+    def over(self, ts: float) -> bool:
+        """A new image came at `ts`: is it a fresh one, and not one of the late images?"""
+        if self.back is None:
+            self.back = self.last = ts
+        pace, self.last = ts - self.last, ts
+        if ts - self.back < SETTLE_S or (pace < 0.02 and ts - self.back < 5 * SETTLE_S):
+            return False
+        self.on, self.back = False, None
+        return True
+
+
 # ================================ DRIVING LOOPS =================================
 def drive_car(race: Race, args) -> None:
     """The real car: live video all the time, driving only while a race is on."""
@@ -186,18 +221,24 @@ def drive_car(race: Race, args) -> None:
         car = make_driver(args)
         cmd, engaged = STOP, 0
         last_seq, prev_ts, last_send, t_start = -1, None, 0.0, 0.0
+        pause = Pause()
         opened = time.perf_counter()
         try:
             while not race.quit:
                 raw, ts, seq = grabber.get_latest()
                 now = time.perf_counter()
                 age = now - (ts if raw is not None else opened)
-                if raw is not None and seq != last_seq:
+                if pause.on and not race.running:            # stopped from the phone meanwhile
+                    pause = Pause()
+                if raw is not None and seq != last_seq and pause.on and not pause.over(ts):
+                    last_seq = seq                           # late image: still waiting
+                elif raw is not None and seq != last_seq:
                     if last_seq < 0:
                         race.set_ready(True, "Ready to race")
                     dt, prev_ts, last_seq = (None if prev_ts is None else ts - prev_ts), ts, seq
                     raw = cv2.resize(raw, (W, H), interpolation=cv2.INTER_AREA)
                     car.see(raw, dt)
+                    race.wait(False)
                     if race.running and engaged != race.number:
                         car.engage()
                         engaged, t_start = race.number, now
@@ -215,15 +256,19 @@ def drive_car(race: Race, args) -> None:
                     wheel, speed = commands_to_percent(wheel_byte, max(0.0, v), cmd[1])
                     last_send = 0.0                          # send it at once
                     race.show(raw, car.frame, car.centerline(), wheel, speed)
-                if age > WATCHDOG_TIMEOUT_S:
+                if race.running and hasattr(car, "hold") and pause.due(age):
+                    last_send = 0.0                          # stop at once
+                    car.hold(age)
+                    race.wait(True)
+                if age > WATCHDOG_TIMEOUT_S and not pause.on:
                     race.stop("Video lost, so the car stopped")
-                if age > WATCHDOG_TIMEOUT_S or not (race.running or race.by_hand()):
+                if pause.on or age > WATCHDOG_TIMEOUT_S or not (race.running or race.by_hand()):
                     cmd = STOP
                 now = time.perf_counter()
                 if now - last_send >= HEARTBEAT_INTERVAL_S:
                     send_drive(sock, args.ip, args.port, *cmd)
                     last_send = now
-                if age > 4.0:
+                if age > GIVE_UP_S:
                     break                                    # connect again
                 time.sleep(0.002)
         finally:

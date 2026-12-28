@@ -10,6 +10,7 @@ the path turns more than it can, it reverses a little with the wheels to the rig
 """
 from __future__ import annotations
 
+from collections import deque
 import math
 
 import cv2
@@ -18,6 +19,64 @@ import numpy as np
 from ground_map import CELL_M, NEAR_M, SIDE_M, CAM_FWD_M, RoadReader
 from lane_pilot import REAR_M, STOP, LanePilot
 from perception import CAM_HEIGHT_M, CX, CY, F_PX, H, WHEELBASE_M
+
+
+class GroundSpeed:
+    """Speed of the car read on the ground: the view of a moment ago, turned by the rotation seen on the walls and moved
+    forward by the right distance, falls on the view of now. The battery makes the speed change by half for the same command."""
+    AGO_S = 0.10                                    # age of the older view, at least
+    STEP_M = 0.004
+    SAME = 0.88                                     # likeness of two views taken from the same place
+
+    def __init__(self, ground):
+        near = ground.seen & (ground.z + CAM_FWD_M < 0.30)
+        self.seen = ground.seen.astype(np.float32)
+        self.around = np.maximum(cv2.blur(self.seen, (15, 15)), 1e-3)
+        self.near = cv2.erode(near.astype(np.uint8), np.ones((3, 3), np.uint8)) > 0
+        self.past = deque(maxlen=8)
+        self.views = deque(maxlen=4)                                 # the last ones, whatever the rotation
+
+    @staticmethod
+    def _alike(a: np.ndarray, b: np.ndarray) -> float:
+        """1 = the same drawing on the ground."""
+        return float(a @ b) / max(math.sqrt(float(a @ a) * float(b @ b)), 1e-6)
+
+    def read(self, view: np.ndarray, dt: float, turn: float | None) -> float | None:
+        """New view, seconds and rotation since the last one -> speed (m/s), or None. 0 = the car does not move."""
+        if turn is None:
+            self.past.clear()
+        light = view.astype(np.float32).mean(axis=2) * self.seen
+        ink = np.clip(1.0 - light / np.maximum(cv2.blur(light, (15, 15)) / self.around, 1.0), 0.0, 1.0) * self.seen
+        now = ink[self.near]
+        still = len(self.views) == 4 and self._alike(self.views[0], now) > self.SAME
+        self.views.append(now)
+        ago, turned, old = 0.0, 0.0, None
+        if self.past:
+            ago, turned = dt, turn
+            for ink_then, dt_then, turn_then in reversed(self.past):
+                old = ink_then
+                if ago >= self.AGO_S or dt_then is None:
+                    break
+                ago, turned = ago + dt_then, turned + turn_then
+        self.past.append((ink, dt if turn is not None else None, turn))
+        if still:
+            return 0.0
+        if old is None or not self.AGO_S <= ago < 0.35:
+            return None
+        c, s = math.cos(turned), math.sin(turned)
+        x0, y0 = NEAR_M + CAM_FWD_M, -SIDE_M
+        fit = []
+        for go in np.arange(0.0, 0.6 * ago, self.STEP_M):
+            x = go * math.cos(turned / 2) - REAR_M * (1 - c)
+            y = go * math.sin(turned / 2) + REAR_M * s
+            new_to_old = np.array([[c, s, (s * x0 + c * y0 + y - y0) / CELL_M], [-s, c, (c * x0 - s * y0 + x - x0) / CELL_M]])
+            then = cv2.warpAffine(old, new_to_old, old.shape[::-1], flags=cv2.INTER_LINEAR | cv2.WARP_INVERSE_MAP)[self.near]
+            fit.append(self._alike(then, now))
+        k = int(np.argmax(fit))
+        if not 0 < k < len(fit) - 1 or fit[k] < 0.5:
+            return None
+        top = 0.5 * (fit[k - 1] - fit[k + 1]) / min(fit[k - 1] - 2 * fit[k] + fit[k + 1], -1e-6)
+        return (k + top) * self.STEP_M / ago
 
 
 class DashPilot(LanePilot):
@@ -32,17 +91,24 @@ class DashPilot(LanePilot):
     INSIDE_M = -0.010                               # the reverse may end that far inside the bend
     FAR_M = 0.32                                    # further, the lines are too blurred (from the centre of the car)
     BLIND_M = 0.16                                  # distance driven without seeing any dash
+    CLEAR_M = 0.02                                  # a mark closer than that to a long line is a piece of this line
+    BEND, TIGHT_M = 0.45, 0.08                      # the road turns by BEND + gap / TIGHT_M at most between two dashes
     # --- the real car, measured on the boards on 27 December 2026
-    V_FORWARD = 0.23
+    V_FORWARD = 0.24                                # with a full battery the car went at 0.36, and left the road in the bends
+    SLOWEST = 20                                    # smallest throttle (bytes from neutral)
+    GAIN = 1.6                                      # real speed on the boards / speed measured on 25 December, learnt while driving
     PITCH_DEG = -1.0                                # of the camera: 0 to -3 from one run to another
     REACT_S = 0.17                                  # from the image to the first effect of its command
     LAG_S = 0.04                                    # then the wheels take that long to turn
     LOAD = 1.5                                      # throttle lost at full right (bytes), learnt while driving
 
     def __init__(self, *args, **kwargs):
-        self.load = self.LOAD
+        self.load, self.bite = self.LOAD, 0.9                         # `bite`: real turn / expected turn, to the right
         super().__init__(*args, **kwargs)
+        self.gain = self.GAIN
+        self.lessons, self.least = 0, self.SLOWEST
         self.ground.set_camera_tilt(self.PITCH_DEG, 0.0)
+        self.ground_speed = GroundSpeed(self.ground)
         self.shortest = self.REACT_S
 
     def _roll(self, v: float, deg: float, angle: float, throttle: int, dt: float) -> tuple[float, float]:
@@ -54,48 +120,105 @@ class DashPilot(LanePilot):
         return v + (target - v) * min(1.0, rate * dt), deg
 
     def engage(self) -> None:
+        gain = self.gain
         super().engage()
+        self.gain = gain                                             # what was learnt is kept for the next run
         self.deg = 0.0                                               # angle of the wheels now (> 0 = right)
         self.forward_s = 0.0                                         # going forward since
+        self.still = 0.0                                             # does not move in spite of the throttle since
+        self.held = False                                            # stopped since the last image, for lack of video
         self.path = np.array([(-0.05, 0.0), (0.12, 0.0)])            # x ahead, y to the left of the car (m)
         self.dashes = []
         self.blind = 0.0                                             # driven since the last dash seen (m)
         self.back = 0.0                                              # left to reverse (m)
         self.search = 0.15                                           # left to reverse when lost (m)
 
-    # ------------------------------ perception -------------------------------
-    def see(self, raw: np.ndarray, dt: float | None = None) -> None:
-        dt = min(dt or 1.0 / self.fps, 0.3)
-        if not self.told:
-            self.sent.append((self.clock, 0.0, STOP))
-        self.told = False
-        self.clock += dt
-        self.period += 0.2 * (dt - self.period)
-        self.delay_s = self.shortest + max(0.0, 0.85 * self.period - self.COMPUTING_MS / 1000)
-        self.delay = max(2, round(self.delay_s * self.fps))
+    def hold(self, after: float) -> None:
+        """No image any more: the car was told to stop, `after` seconds after the last one."""
+        self.sent.append((self.clock + after, self.last_angle, STOP))
+        self.told = self.held = True
+
+    def _coast(self, dt: float) -> tuple[float, float, float]:
+        """Motion of the car during a gap in the video, command after command."""
+        x = y = turn = 0.0
+        h = 0.02
+        for i in range(round(dt / h)):
+            angle, throttle = self._command(self.clock - dt + i * h - self.delay_s)
+            before = self.speed
+            self.speed, self.deg = self._roll(self.speed, self.deg, angle, throttle, h)
+            x, y, turn = self._move(x, y, turn, 0.5 * (before + self.speed) * h, self._turning(self.deg))
+        self.forward_s, self.held = 0.0, False
+        self.ground_speed.past.clear()
+        return x, y, turn
+
+    def _turning(self, deg: float) -> float:
+        """Wheel angle that turns as much as the car really does."""
+        return deg * self.bite if deg > 0 else deg
+
+    def _learn(self, v: float, seen: float, dt: float, angle: float, throttle: int) -> None:
+        """Speed read on the ground, against the expected one: battery, bends, steering."""
+        units = max(throttle - STOP - self.deadzone, 1.0)
+        self.lessons += 1
+        rate = max(0.05, 0.25 / self.lessons ** 0.5)                 # fast at first: the first bend comes early
+        if abs(angle - self.deg) < 3:
+            if abs(self.deg) < 14:
+                expected = (units - self.load * (self.deg / 27.3) ** 2) * self.mps_per_unit
+                self.gain += rate * (float(np.clip(v / max(expected, 0.05), 0.7, 2.2)) - self.gain)
+            else:
+                lost = (units - v / (self.mps_per_unit * self.gain)) / (self.deg / 27.3) ** 2
+                self.load += 0.05 * (float(np.clip(lost, 0.0, 8.0)) - self.load)
+            if self.deg > 6:
+                expected = self.speed * math.tan(math.radians(self.deg)) / WHEELBASE_M
+                self.bite += 0.04 * (float(np.clip(-seen / dt / max(expected, 0.1), 0.6, 1.3)) - self.bite)
+        self.speed += max(0.2, rate) * (v - self.speed)
+
+    def _follow(self, raw: np.ndarray, view: np.ndarray, dt: float) -> tuple[float, float, float, float]:
+        """Motion of the car since the last image, and distance."""
         angle, throttle = self._command(self.clock - self.delay_s)
         before = self.speed
         for _ in range(2):
             self.speed, self.deg = self._roll(self.speed, self.deg, angle, throttle, dt / 2)
         self.forward_s = self.forward_s + dt if throttle > STOP else 0.0
         seen = self.meter.turn(raw)
-        if seen is not None and self.forward_s > 0.5 and self.deg > 12 and abs(angle - self.deg) < 3:
-            real = float(np.clip(-seen / dt * WHEELBASE_M / math.tan(math.radians(self.deg)), 0.0, 0.4))      # speed, from the turn seen
-            lost = throttle - STOP - self.deadzone - real / (self.mps_per_unit * self.gain)
-            self.load += 0.08 * (float(np.clip(lost / (self.deg / 27.3) ** 2, 0.0, 8.0)) - self.load)
-            self.speed += 0.3 * (real - self.speed)
+        v = self.ground_speed.read(view, dt, seen)
+        stuck = self.still > 0.2
+        self.still = self.still + dt if v == 0.0 and self.forward_s > 0.45 else 0.0
+        if self.still > 0.2 and not stuck:
+            self.least = min(max(self.least, throttle - STOP) + 1, 25)                     # this throttle is not enough today
+        if v is not None and self.forward_s > 0.45 and v > 0.08:
+            self._learn(v, seen, dt, angle, throttle)
         go = 0.5 * (before + self.speed) * dt
-        x, y, turn = self._move(0.0, 0.0, 0.0, go, self.deg)
+        x, y, turn = self._move(0.0, 0.0, 0.0, go, self._turning(self.deg))
         if seen is not None:                                         # turn seen on the walls, better than the expected one
             turn = seen
             x = go * math.cos(turn / 2) - REAR_M * (1 - math.cos(turn))
             y = go * math.sin(turn / 2) + REAR_M * math.sin(turn)
+        return x, y, turn, go
+
+    # ------------------------------ perception -------------------------------
+    def see(self, raw: np.ndarray, dt: float | None = None) -> None:
+        dt = min(dt or 1.0 / self.fps, 5.0 if self.held else 0.3)
+        if not self.told:
+            self.sent.append((self.clock, 0.0, STOP))
+        self.told = False
+        self.clock += dt
+        if not self.held:
+            self.period += 0.2 * (dt - self.period)
+        self.delay_s = self.shortest + max(0.0, 0.85 * self.period - self.COMPUTING_MS / 1000)
+        self.delay = max(2, round(self.delay_s * self.fps))
+        view = self.ground.flatten(raw)
+        if self.held:
+            x, y, turn = self._coast(dt)
+            go = math.hypot(x, y)
+            self.meter.turn(raw)                                     # its last image is too old: start again from this one
+        else:
+            x, y, turn, go = self._follow(raw, view, dt)
         c, s = math.cos(turn), math.sin(turn)
         p = self.path - (x, y)
         self.path = np.stack([p[:, 0] * c + p[:, 1] * s, -p[:, 0] * s + p[:, 1] * c], 1)
         self.blind += abs(go)
         self.raw = raw
-        self.dashes = self.chain(self.marks(self.ground.flatten(raw)))
+        self.dashes = self.chain(self.marks(view))
         if self.dashes:
             self.blind, self.search = 0.0, 0.15
             seen = np.concatenate([np.array(d) for d in self.dashes])
@@ -105,6 +228,10 @@ class DashPilot(LanePilot):
             else:                                                    # what is behind, what is seen, and the rest of the bend out of view
                 a, b = int(np.argmin(to_start)), int(np.argmin(to_end))
                 rest = self.path[b + 2:b + 42] if to_end[b] < 0.03 and b >= a else np.zeros((0, 2))
+                if len(rest) > 4:                                    # it must go on in the direction of the last dash
+                    t, last = rest[4] - seen[-1], seen[-1] - seen[-2]
+                    if t @ last < 0.5 * np.hypot(*t) * np.hypot(*last):
+                        rest = rest[:0]
                 self.path = np.concatenate([self.path[max(a - 14, 0):max(a - 1, 0)], seen, rest])
             self.path = self._even(self.path)
         self.road_ok = self.blind < self.BLIND_M
@@ -156,8 +283,16 @@ class DashPilot(LanePilot):
             if np.ptp(t) + CELL_M > self.DASH_M[1] or np.ptp(side) > 0.02 + 0.2 * np.ptp(t):
                 continue
             found.append((middle + axes[:, 1] * t.min(), middle + axes[:, 1] * t.max()))
+        # far away, the end of a border is blurred and breaks into small pieces, which look like dashes
+        r = int(round(self.CLEAR_M / CELL_M))
+        near = cv2.dilate(self.solid, cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (2 * r + 1, 2 * r + 1)))
         self.solid = cv2.dilate(self.solid, np.ones((3, 3), np.uint8))
-        return found
+        return [m for m in found if not near[self._cell(0.5 * (m[0] + m[1]))]]
+
+    @staticmethod
+    def _cell(p) -> tuple[int, int]:
+        """Row and column of a point of the view, for a point inside it."""
+        return round(float((p[0] - NEAR_M - CAM_FWD_M) / CELL_M)), round(float((p[1] + SIDE_M) / CELL_M))
 
     def _behind(self, a: np.ndarray, b: np.ndarray) -> bool:
         """Is there a solid line between these two points?"""
@@ -205,7 +340,7 @@ class DashPilot(LanePilot):
                             continue
                         bend = math.acos(float(np.clip((r @ way) / max(gap, 1e-6), -1, 1))) if gap > 0.008 else 0.0
                         turn = math.acos(float(np.clip(d @ way, -1, 1)))
-                        if bend > 1.5 or turn > 2.0:
+                        if bend > min(1.5, self.BEND + gap / self.TIGHT_M) or turn > 2.0:
                             continue
                         cost = gap + 0.04 * bend + 0.03 * turn
                     if (best is None or cost < best[0]) and not self._behind(ahead[0] if end is None and lost else ahead[k] if end is None else end, s):
@@ -247,12 +382,13 @@ class DashPilot(LanePilot):
         for i in range(round((self.delay_s + 0.7 * self.LAG_S) / dt)):
             angle, throttle = self._command(self.clock + i * dt - self.delay_s)
             w, deg = self._roll(v, deg, angle, throttle, dt)
-            x, y, th = self._move(x, y, th, 0.5 * (v + w) * dt, deg)
+            x, y, th = self._move(x, y, th, 0.5 * (v + w) * dt, self._turning(deg))
             v = w
         lo, hi = float(self.degrees.min()), float(self.degrees.max())
         ahead, side, way = self._aim(x, y, th, self.AIM_M)
         k = 2.0 * side / max(ahead * ahead + side * side, 1e-4)
-        angle = float(np.clip(-math.degrees(math.atan(WHEELBASE_M * k)), lo, hi))
+        angle = -math.degrees(math.atan(WHEELBASE_M * k))
+        angle = float(np.clip(angle / self.bite if angle > 0 else angle, lo, hi))
         if ahead < 0:
             angle = lo if side > 0 else hi
         gear = 1
@@ -290,9 +426,11 @@ class DashPilot(LanePilot):
         else:
             self.gear = gear
             want = self.V_FORWARD if gear > 0 else self.V_REVERSE
-            units = self.deadzone + want / (self.mps_per_unit * self.gain) + (5 if abs(v) < 0.6 * want else 0)
+            units = self.deadzone + want / (self.mps_per_unit * self.gain) + (5 if abs(v) < 0.4 * want else 0)
             units += min(self.load, 6.0) * (angle / 27.3) ** 2         # or the car nearly stops at full right
-            throttle = STOP + gear * int(round(min(units, 34)))
+            if self.still > 0.2:                                       # stuck: more throttle until it moves
+                units += 5 + 6 * (self.still - 0.2)
+            throttle = STOP + gear * int(round(min(max(units, self.least), 34)))
         self.last_angle = angle
         self.sent.append((self.clock, angle, throttle))
         self.told = True

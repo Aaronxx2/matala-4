@@ -13,6 +13,8 @@ import math
 import os
 import sys
 import tempfile
+import threading
+import time
 import unittest
 from unittest import mock
 
@@ -31,6 +33,7 @@ from autopilot import (
     steer_to_car,
 )
 from calibrate_car import build_packet, calibrate_camera_from_points, load_calib, save_calib
+from dash_pilot import DashPilot
 from drive_auto import CORNER_BOOST, THR_LIMIT, THR_REVERSE, CarDriver, compute_watchdog_command
 from ground_map import CELL_M, GroundMap, RoadReader, wrap
 from lane_pilot import LanePilot
@@ -485,6 +488,102 @@ class TestWebAppUnit(unittest.TestCase):
         url = "http://192.168.1.20:8000/?k=AbC_12-x"
         image = cv2.imdecode(np.frombuffer(web_app.qr_png(url), np.uint8), cv2.IMREAD_COLOR)
         self.assertEqual(cv2.QRCodeDetector().detectAndDecode(image)[0], url)
+
+
+class TestVideoGap(unittest.TestCase):
+    """No image for a while during a race: the car waits, then goes on by itself."""
+
+    def race_with_gap(self, gap_s: float, stop_during_gap: bool = False):
+        """The driving loop of the real car, with a video that stops for `gap_s` -> race, commands (time, throttle), images seen."""
+        t0, sent, seen = time.perf_counter(), [], []
+        race = web_app.Race(record=False)
+        image = np.zeros((web_app.H, web_app.W, 3), np.uint8)
+
+        class Video:
+            def __init__(self, source):
+                self.seq, self.ts = 0, t0
+
+            def get_latest(self):
+                t = time.perf_counter() - t0
+                late = 0.5 + gap_s <= t < 0.55 + gap_s                 # the late images come first, all together
+                if not 0.5 <= t < 0.5 + gap_s and time.perf_counter() - self.ts >= (0.004 if late else 0.035):
+                    self.seq, self.ts = self.seq + 1, time.perf_counter()
+                return image, self.ts, self.seq
+
+            def close(self):
+                pass
+
+        class Car:
+            wheel, v_cmd, deadzone, mps_per_unit, frame = 128, 0.2, 16.7, 0.03, image
+            held = 0
+
+            def see(self, raw, dt):
+                seen.append((time.perf_counter() - t0, dt))
+
+            def engage(self):
+                pass
+
+            def drive(self):
+                return 128, 150
+
+            def hold(self, after):
+                self.held += 1
+
+            def centerline(self):
+                return np.zeros((0, 2), np.int32)
+
+        car = Car()
+        with mock.patch.object(web_app, "LatestFrameGrabber", Video), mock.patch.object(web_app, "make_driver", lambda a: car), \
+                mock.patch.object(web_app, "stop_car"), \
+                mock.patch.object(web_app, "send_drive", lambda s, ip, port, steer, thr: sent.append((time.perf_counter() - t0, thr))):
+            loop = threading.Thread(target=web_app.drive_car, args=(race, mock.Mock(rtsp="", ip="", port=0)))
+            loop.start()
+            while not race.start(15):
+                time.sleep(0.005)
+            while time.perf_counter() - t0 < 1.1 + gap_s:
+                race.state()                                            # the phone is there
+                if stop_during_gap and time.perf_counter() - t0 > 0.9:
+                    race.stop()
+                time.sleep(0.02)
+            running = race.running
+            race.quit = True
+            loop.join()
+        return running, car, [(t, thr) for t, thr in sent if t < 1.05 + gap_s], seen
+
+    def test_the_car_waits_and_goes_on(self):
+        running, car, sent, seen = self.race_with_gap(1.2)
+        self.assertTrue(running)
+        self.assertEqual(car.held, 1)
+        self.assertTrue(all(thr == 150 for t, thr in sent if 0.2 < t < 0.7))                # not for a short gap
+        self.assertEqual({thr for t, thr in sent if 0.95 < t < 1.75}, {128})                # waits, late images included
+        self.assertTrue(all(thr == 150 for t, thr in sent if t > 2.1))
+        self.assertAlmostEqual(max(dt or 0.0 for _, dt in seen), 1.2 + web_app.SETTLE_S, delta=0.12)   # the pilot knows how long
+
+    def test_a_short_gap_changes_nothing(self):
+        running, car, sent, _ = self.race_with_gap(0.2)
+        self.assertEqual((running, car.held), (True, 0))
+        self.assertEqual({thr for t, thr in sent if t > 0.2}, {150})
+
+    def test_stopped_from_the_phone_during_the_gap(self):
+        running, _, sent, _ = self.race_with_gap(0.9, stop_during_gap=True)
+        self.assertFalse(running)
+        self.assertEqual({thr for t, thr in sent if t > 0.95}, {128})
+
+    def test_the_pilot_knows_that_the_car_has_stopped(self):
+        car = DashPilot()
+        image = np.full((web_app.H, web_app.W, 3), 200, np.uint8)
+        for _ in range(20):
+            car.see(image, 0.04)
+            car.sent.append((car.clock, 0.0, 128 + 24))
+            car.told = True
+        speed, period = car.speed, car.period
+        car.hold(0.3)
+        far = car.blind
+        car.see(image, 1.5)
+        self.assertGreater(speed, 0.1)
+        self.assertLess(abs(car.speed), 0.01)
+        self.assertEqual(car.period, period)                                               # a gap is not a slow computer
+        self.assertTrue(0.05 < car.blind - far < 0.20, car.blind - far)                     # 0.3 s, and the delay of the command
 
 
 class TestClassMatUnit(unittest.TestCase):
